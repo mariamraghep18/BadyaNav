@@ -12,6 +12,9 @@ import type {
   VerticalAccessPreference,
 } from '@/types';
 import { adminService } from './adminService';
+import { springBootService } from './springBootService';
+
+let backendGraph: CampusGraphSnapshotDto | null = null;
 
 interface GraphEdge {
   toId: string;
@@ -240,7 +243,28 @@ export function toProposedSpringBootRequest(
 }
 
 export const routingService = {
+  setBackendGraph(graph: CampusGraphSnapshotDto | null): void {
+    backendGraph = graph;
+  },
+
+  async loadBackendGraph(): Promise<CampusGraphSnapshotDto> {
+    const campus = await springBootService.getCampus();
+    backendGraph = campus.graph;
+    return campus.graph;
+  },
+
+  async calculateRouteFromBackend(
+    request: RoutePlannerRequestDto,
+  ): Promise<RouteComparisonResult> {
+    return springBootService.calculateRoute(
+      request.originPointId,
+      request.destinationId,
+      request.verticalPreference,
+    );
+  },
+
   getPrototypeGraph(): CampusGraphSnapshotDto {
+    if (backendGraph) return backendGraph;
     const workspace = adminService.getWorkspace();
     return {
       ...PROTOTYPE_SIMULATION_GRAPH,

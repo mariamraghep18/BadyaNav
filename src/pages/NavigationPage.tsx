@@ -23,9 +23,10 @@ import { type MapProviderId } from '@/features/navigation/mapAdapter';
 import { StepByStepView } from '@/features/navigation/StepByStepView';
 import { VoiceGuidanceBar } from '@/features/navigation/VoiceGuidanceBar';
 import { WebGLErrorBoundary } from '@/features/navigation/WebGLErrorBoundary';
+import { appEnv } from '@/config/env';
 import { useAppSession, useI18n, useVoiceGuidance } from '@/hooks';
 import { AppMobileShell } from '@/layouts/AppMobileShell';
-import { campusService } from '@/services';
+import { campusService, routingService } from '@/services';
 import type { NavigationPresentationMode } from '@/types';
 import { cn } from '@/utils/cn';
 import { formatDistance, formatDuration, formatTimestamp } from '@/utils/format';
@@ -49,6 +50,13 @@ export function NavigationPage() {
 
   const [mapView, setMapView] = useState<MapProviderId>('indoor-svg');
   const [shareOpen, setShareOpen] = useState(false);
+
+  useEffect(() => {
+    if (!appEnv.isBackendConfigured) return;
+    routingService.loadBackendGraph().catch(() => {
+      /* Handled gracefully when backend is unavailable */
+    });
+  }, []);
 
   const currentStep =
     activeNavigation?.activeRoute?.steps[activeNavigation.currentStepIndex] ?? null;
@@ -82,7 +90,10 @@ export function NavigationPage() {
     );
   }
 
-  const originBuildingId = scannedLocation?.buildingId ?? 'admission';
+  const originBuildingId =
+    activeNavigation.activeRoute?.steps[0]?.fromPoint.buildingId ??
+    scannedLocation?.buildingId ??
+    (appEnv.isBackendConfigured ? 'computing-data-science' : 'admission');
   const originBuilding = campusService.getBuildingById(originBuildingId);
   const totalSteps = activeNavigation.activeRoute?.steps.length ?? 0;
 
@@ -118,7 +129,7 @@ export function NavigationPage() {
                 variant="secondary"
                 size="sm"
                 leftIcon={<RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />}
-                onClick={recalculateNavigation}
+                onClick={() => void recalculateNavigation()}
               >
                 {t.navigation.recalculateBtn}
               </Button>
@@ -195,11 +206,17 @@ export function NavigationPage() {
               title={t.common.mockLabel}
               body={t.navigation.prototypeBanner}
             />
-            <div className="flex justify-end">
-              <Button size="sm" variant="ghost" onClick={() => setPrototypeGraphMode(false)}>
-                {t.navigation.disablePrototypePreview}
-              </Button>
-            </div>
+            {!appEnv.isBackendConfigured && (
+              <div className="flex justify-end">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => void setPrototypeGraphMode(false)}
+                >
+                  {t.navigation.disablePrototypePreview}
+                </Button>
+              </div>
+            )}
           </div>
         )}
 
@@ -216,13 +233,13 @@ export function NavigationPage() {
               {
                 id: 'full-map',
                 label: t.routeConfig.modes['full-map'].title,
-                shortLabel: language === 'ar' ? 'الخريطة' : 'Map',
+                shortLabel: language === 'ar' ? 'الخريطة' : 'Self Map',
                 icon: Map,
               },
               {
                 id: 'direction-arrow',
                 label: t.routeConfig.modes['direction-arrow'].title,
-                shortLabel: language === 'ar' ? 'السهم' : 'Arrow',
+                shortLabel: language === 'ar' ? 'مباشر' : 'Live Nav',
                 icon: Compass,
               },
               {
@@ -323,23 +340,81 @@ export function NavigationPage() {
                 title={t.navigation.noRouteGraphTitle}
                 description={t.navigation.noRouteGraphBody}
                 actionLabel={t.navigation.enablePrototypePreview}
-                onAction={() => setPrototypeGraphMode(true)}
+                onAction={() => void setPrototypeGraphMode(true)}
               />
             )}
+
+            {activeNavigation.routeComparison &&
+              activeNavigation.usePrototypeGraph &&
+              (activeNavigation.routeComparison.elevatorOption.available ||
+                activeNavigation.routeComparison.stairsOption.available) && (
+                <div className="rounded-xl border border-[#E7DFD3] bg-[#FAF7F2] p-3 space-y-2 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-bold text-[#3B2516]">
+                      {t.navigation.alternativeRoutesTitle}
+                    </span>
+                    <Badge
+                      tone={
+                        activeNavigation.routeComparison.graphStatus === 'verified' &&
+                        activeNavigation.activeRoute?.verifiedAccessible
+                          ? 'success'
+                          : 'warning'
+                      }
+                    >
+                      {activeNavigation.routeComparison.graphStatus === 'verified' &&
+                      activeNavigation.activeRoute?.verifiedAccessible
+                        ? t.navigation.verifiedAccessibleBadge
+                        : t.navigation.accessibilityUnverifiedBadge}
+                    </Badge>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div className="rounded-lg bg-white border border-[#E7DFD3] p-2.5 flex items-center justify-between gap-2">
+                      <span className="font-semibold text-[#1E1915]">
+                        {t.routeConfig.elevatorOption}
+                      </span>
+                      <span className="text-[#5D5247]">
+                        {formatDistance(
+                          activeNavigation.routeComparison.elevatorOption.distanceMeters,
+                          language,
+                        )}
+                      </span>
+                    </div>
+                    <div className="rounded-lg bg-white border border-[#E7DFD3] p-2.5 flex items-center justify-between gap-2">
+                      <span className="font-semibold text-[#1E1915]">
+                        {t.routeConfig.stairsOption}
+                      </span>
+                      <span className="text-[#5D5247]">
+                        {formatDistance(
+                          activeNavigation.routeComparison.stairsOption.distanceMeters,
+                          language,
+                        )}
+                      </span>
+                    </div>
+                  </div>
+                  {(activeNavigation.routeComparison.recommendationReasonEn ||
+                    activeNavigation.routeComparison.recommendationReasonAr) && (
+                    <p className="text-[11px] font-medium text-[#2C6E49]">
+                      {language === 'ar'
+                        ? activeNavigation.routeComparison.recommendationReasonAr
+                        : activeNavigation.routeComparison.recommendationReasonEn}
+                    </p>
+                  )}
+                </div>
+              )}
           </Card>
         )}
 
         {activeNavigation.presentationMode === 'direction-arrow' && (
           <DirectionArrowView
             navigation={activeNavigation}
-            onEnablePrototype={() => setPrototypeGraphMode(true)}
+            onEnablePrototype={() => void setPrototypeGraphMode(true)}
           />
         )}
 
         {activeNavigation.presentationMode === 'step-by-step' && (
           <StepByStepView
             navigation={activeNavigation}
-            onEnablePrototype={() => setPrototypeGraphMode(true)}
+            onEnablePrototype={() => void setPrototypeGraphMode(true)}
           />
         )}
 

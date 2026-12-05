@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Check, Copy, ShieldCheck, StopCircle } from 'lucide-react';
-import { Badge, Button, MockPhaseBanner, Modal } from '@/components/ui';
+import { Badge, Button, MockPhaseBanner, Modal, StateView } from '@/components/ui';
+import { appEnv } from '@/config/env';
 import { useAppSession, useI18n } from '@/hooks';
-import { shareService } from '@/services';
+import { shareService, springBootService } from '@/services';
 import type { LiveLocationShareSession } from '@/types';
 import { formatTimestamp } from '@/utils/format';
 
@@ -16,17 +17,57 @@ export function LiveShareModal({ open, onClose }: LiveShareModalProps) {
   const { scannedLocation, activeNavigation } = useAppSession();
   const [consentChecked, setConsentChecked] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [errorText, setErrorText] = useState<string | undefined>();
   const [shareSession, setShareSession] = useState<LiveLocationShareSession | null>(() =>
     shareService.getActiveShare(),
   );
 
-  const handleGenerate = () => {
+  const handleGenerate = async () => {
     if (!consentChecked) return;
+    setErrorText(undefined);
+
+    if (appEnv.isBackendConfigured) {
+      setBusy(true);
+      try {
+        const created = await springBootService.createShare({
+          originPointId: activeNavigation?.originPointId ?? scannedLocation?.linkedMapPointId ?? 'CDS-F0-LOBBY',
+          destinationId: activeNavigation?.destinationId ?? 'unknown',
+          destinationNameEn: activeNavigation?.destinationNameEn ?? 'Campus Destination',
+          destinationNameAr: activeNavigation?.destinationNameAr ?? 'وجهة بالحرم الجامعي',
+          buildingId: scannedLocation?.buildingId ?? activeNavigation?.destinationBuildingId ?? 'admission',
+          checkpointLabel: scannedLocation?.label.en ?? 'Manual / Provisional Origin',
+          verticalPreference: activeNavigation?.verticalPreference ?? 'any',
+          totalDistanceMeters: activeNavigation?.activeRoute?.totalDistanceMeters ?? null,
+        });
+        setShareSession(created);
+      } catch (err: unknown) {
+        setErrorText(err instanceof Error ? err.message : 'Unable to create shared route link.');
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+
     const created = shareService.createShareSession(true, scannedLocation, activeNavigation);
     setShareSession(created);
   };
 
-  const handleStop = () => {
+  const handleStop = async () => {
+    setErrorText(undefined);
+    if (appEnv.isBackendConfigured && shareSession?.shareId) {
+      setBusy(true);
+      try {
+        await springBootService.revokeShare(shareSession.shareId, shareSession.revokeToken);
+        setShareSession(null);
+        setConsentChecked(false);
+      } catch (err: unknown) {
+        setErrorText(err instanceof Error ? err.message : 'Unable to revoke share session.');
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     const stopped = shareService.stopShareSession();
     setShareSession(stopped);
     setConsentChecked(false);
@@ -54,6 +95,8 @@ export function LiveShareModal({ open, onClose }: LiveShareModalProps) {
           body={t.navigation.share.consentBody}
         />
 
+        {errorText && <StateView variant="error" title={errorText} />}
+
         {!isActive ? (
           <div className="space-y-4">
             <label className="flex items-start gap-2.5 rounded-xl border border-[#E7DFD3] bg-[#FAF7F2] p-3 text-xs sm:text-sm text-[#1E1915] cursor-pointer">
@@ -70,8 +113,9 @@ export function LiveShareModal({ open, onClose }: LiveShareModalProps) {
               variant="primary"
               fullWidth
               disabled={!consentChecked}
+              loading={busy}
               leftIcon={<ShieldCheck className="h-4 w-4" aria-hidden="true" />}
-              onClick={handleGenerate}
+              onClick={() => void handleGenerate()}
             >
               {t.navigation.share.generateLink}
             </Button>
@@ -131,8 +175,9 @@ export function LiveShareModal({ open, onClose }: LiveShareModalProps) {
               <Button
                 variant="danger"
                 size="sm"
+                loading={busy}
                 leftIcon={<StopCircle className="h-3.5 w-3.5" />}
-                onClick={handleStop}
+                onClick={() => void handleStop()}
               >
                 {t.navigation.share.stopSharing}
               </Button>

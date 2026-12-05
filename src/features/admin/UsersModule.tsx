@@ -7,15 +7,21 @@ import type { AdminUserRecord, UserRole } from '@/types';
 interface UsersModuleProps {
   users: AdminUserRecord[];
   actorEmail: string;
+  actorRole?: UserRole;
+  backendMode?: boolean;
   onAddUser: (user: AdminUserRecord) => void;
   onUpdateUser: (userId: string, role: UserRole, status: AdminUserRecord['status']) => void;
+  onVerifyAffiliation?: (userId: string, verified: boolean) => void | Promise<void>;
 }
 
 export function UsersModule({
   users,
   actorEmail,
+  actorRole = 'admin',
+  backendMode = false,
   onAddUser,
   onUpdateUser,
+  onVerifyAffiliation,
 }: UsersModuleProps) {
   const { pickText } = useI18n();
   const [fullName, setFullName] = useState('');
@@ -110,18 +116,43 @@ export function UsersModule({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <select
-                value={usr.role}
-                aria-label={`Role for ${usr.fullName}`}
-                onChange={(e) => onUpdateUser(usr.id, e.target.value as UserRole, usr.status)}
-                className="min-h-9 rounded-lg border border-[#D3C7B4] bg-white px-2 text-xs font-semibold"
-              >
-                <option value="student">student</option>
-                <option value="faculty">faculty</option>
-                <option value="staff">staff</option>
-                <option value="visitor">visitor</option>
-                <option value="admin">admin</option>
-              </select>
+              {(!backendMode || actorRole === 'super_admin') ? (
+                <select
+                  value={usr.role}
+                  aria-label={`Role for ${usr.fullName}`}
+                  onChange={(e) => onUpdateUser(usr.id, e.target.value as UserRole, usr.status)}
+                  className="min-h-9 rounded-lg border border-[#D3C7B4] bg-white px-2 text-xs font-semibold"
+                >
+                  {backendMode ? (
+                    <>
+                      <option value="user">user</option>
+                      <option value="admin">admin</option>
+                      {usr.role === 'super_admin' && <option value="super_admin">super_admin</option>}
+                    </>
+                  ) : (
+                    <>
+                      <option value="student">student</option>
+                      <option value="faculty">faculty</option>
+                      <option value="staff">staff</option>
+                      <option value="visitor">visitor</option>
+                      <option value="admin">admin</option>
+                    </>
+                  )}
+                </select>
+              ) : (
+                <Badge tone={usr.role === 'admin' || usr.role === 'super_admin' ? 'banner' : 'neutral'}>
+                  {usr.role}
+                </Badge>
+              )}
+              {backendMode && onVerifyAffiliation && usr.role === 'user' && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void onVerifyAffiliation(usr.id, true)}
+                >
+                  {pickText({ en: 'Verify Affiliation', ar: 'اعتماد الانتساب' })}
+                </Button>
+              )}
               <select
                 value={usr.status}
                 aria-label={`Status for ${usr.fullName}`}

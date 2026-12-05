@@ -2,14 +2,16 @@ import { useState, type FormEvent } from 'react';
 import QRCode from 'qrcode';
 import { Download, Plus, QrCode } from 'lucide-react';
 import { Badge, Button, Card, Input, Modal } from '@/components/ui';
+import { QrSignageTemplate } from '@/features/qr/QrSignageTemplate';
 import { useI18n } from '@/hooks';
-import type { Building, QrCheckpoint, QrCheckpointCategory } from '@/types';
+import type { Building, FloorLevelCode, QrCheckpoint, QrCheckpointCategory } from '@/types';
 
 interface QrModuleProps {
   buildings: Building[];
   checkpoints: QrCheckpoint[];
-  onAddCheckpoint: (cp: QrCheckpoint) => void;
-  onToggleStatus: (checkpointId: string) => void;
+  validNodeIds?: string[];
+  onAddCheckpoint: (cp: QrCheckpoint) => void | Promise<void>;
+  onToggleStatus: (checkpointId: string) => void | Promise<void>;
 }
 
 const CATEGORIES: QrCheckpointCategory[] = [
@@ -24,15 +26,17 @@ const CATEGORIES: QrCheckpointCategory[] = [
 export function QrModule({
   buildings,
   checkpoints,
+  validNodeIds,
   onAddCheckpoint,
   onToggleStatus,
 }: QrModuleProps) {
   const { pickText, t } = useI18n();
   const [labelEn, setLabelEn] = useState('');
   const [token, setToken] = useState('');
-  const [buildingId, setBuildingId] = useState(buildings[0]?.id ?? 'admission');
+  const [buildingId, setBuildingId] = useState(buildings[0]?.id ?? 'computing-data-science');
+  const [floorLevel, setFloorLevel] = useState<FloorLevelCode>('ground');
   const [category, setCategory] = useState<QrCheckpointCategory>('main-entrance');
-  const [nodeId, setNodeId] = useState('proto-pt-adm-main');
+  const [nodeId, setNodeId] = useState(validNodeIds?.[0] ?? 'CDS-F0-LOBBY');
 
   const [previewQr, setPreviewQr] = useState<{ cp: QrCheckpoint; dataUrl: string } | null>(
     null,
@@ -41,11 +45,11 @@ export function QrModule({
   const handleAdd = (e: FormEvent) => {
     e.preventDefault();
     if (!labelEn.trim() || !token.trim()) return;
-    onAddCheckpoint({
+    void onAddCheckpoint({
       id: `qr-mock-${Date.now().toString(36)}`,
       qrToken: token.trim().toUpperCase(),
       buildingId,
-      floorLevel: 'ground',
+      floorLevel,
       category,
       label: { en: labelEn.trim(), ar: labelEn.trim() },
       isActive: true,
@@ -61,7 +65,7 @@ export function QrModule({
     const dataUrl = await QRCode.toDataURL(cp.qrToken, {
       width: 280,
       margin: 2,
-      color: { dark: '#2B1A10', light: '#FFFFFF' },
+      color: { dark: '#000000', light: '#FFFFFF' },
     });
     setPreviewQr({ cp, dataUrl });
   };
@@ -102,6 +106,16 @@ export function QrModule({
             ))}
           </select>
           <select
+            value={floorLevel}
+            onChange={(e) => setFloorLevel(e.target.value as FloorLevelCode)}
+            aria-label="Checkpoint floor"
+            className="min-h-11 rounded-xl border border-[#D3C7B4] bg-white px-2 text-xs"
+          >
+            <option value="ground">{t.common.groundFloor}</option>
+            <option value="first">{t.common.firstFloor}</option>
+            <option value="second">{t.common.secondFloor}</option>
+          </select>
+          <select
             value={category}
             onChange={(e) => setCategory(e.target.value as QrCheckpointCategory)}
             aria-label="Checkpoint category"
@@ -113,12 +127,27 @@ export function QrModule({
               </option>
             ))}
           </select>
-          <div className="flex gap-2">
-            <Input
-              placeholder={pickText({ en: 'Node ID', ar: 'معرّف العقدة' })}
-              value={nodeId}
-              onChange={(e) => setNodeId(e.target.value)}
-            />
+          <div className="flex gap-2 lg:col-span-2">
+            {validNodeIds && validNodeIds.length > 0 ? (
+              <select
+                value={nodeId}
+                onChange={(e) => setNodeId(e.target.value)}
+                aria-label="Linked campus graph node"
+                className="min-h-11 flex-1 rounded-xl border border-[#D3C7B4] bg-white px-2 text-xs font-mono"
+              >
+                {validNodeIds.map((id) => (
+                  <option key={id} value={id}>
+                    {id}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <Input
+                placeholder={pickText({ en: 'Node ID', ar: 'معرّف العقدة' })}
+                value={nodeId}
+                onChange={(e) => setNodeId(e.target.value)}
+              />
+            )}
             <Button type="submit" variant="primary" className="shrink-0">
               {pickText({ en: 'Create', ar: 'إنشاء' })}
             </Button>
@@ -156,9 +185,9 @@ export function QrModule({
                 leftIcon={<Download className="h-3.5 w-3.5" aria-hidden="true" />}
                 onClick={() => void handleGenerateQrImage(cp)}
               >
-                {pickText({ en: 'QR Image', ar: 'صورة QR' })}
+                {pickText({ en: 'Signage Preview', ar: 'معاينة اللافتة' })}
               </Button>
-              <Button size="sm" variant="outline" onClick={() => onToggleStatus(cp.id)}>
+              <Button size="sm" variant="outline" onClick={() => void onToggleStatus(cp.id)}>
                 {cp.isActive
                   ? pickText({ en: 'Deactivate', ar: 'تعطيل' })
                   : pickText({ en: 'Activate', ar: 'تفعيل' })}
@@ -175,21 +204,23 @@ export function QrModule({
       >
         {previewQr && (
           <div className="flex flex-col items-center gap-4 text-center">
-            <img
-              src={previewQr.dataUrl}
-              alt={`QR code for ${previewQr.cp.qrToken}`}
-              className="rounded-2xl border border-[#D3C7B4] p-2 bg-white"
+            <QrSignageTemplate
+              checkpoint={previewQr.cp}
+              buildingName={pickText(
+                buildings.find((b) => b.id === previewQr.cp.buildingId)?.name ?? {
+                  en: previewQr.cp.buildingId,
+                  ar: previewQr.cp.buildingId,
+                },
+              )}
+              qrDataUrl={previewQr.dataUrl}
             />
-            <p className="text-xs font-mono text-[#5D5247] break-all">
-              {pickText({ en: 'Token:', ar: 'الرمز:' })} {previewQr.cp.qrToken}
-            </p>
             <a
               href={previewQr.dataUrl}
               download={`${previewQr.cp.qrToken}.png`}
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#3B2516] text-white px-4 py-2.5 text-sm font-semibold hover:bg-[#52341F]"
             >
               <Download className="h-4 w-4" aria-hidden="true" />
-              {pickText({ en: 'Download Printable PNG', ar: 'تحميل صورة PNG للطباعة' })}
+              {pickText({ en: 'Download QR Matrix PNG', ar: 'تحميل مصفوفة QR بصيغة PNG' })}
             </a>
           </div>
         )}

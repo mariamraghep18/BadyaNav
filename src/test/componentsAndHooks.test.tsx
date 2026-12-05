@@ -6,6 +6,7 @@ import { httpRequest, HttpClientError } from '@/api/httpClient';
 import { AppRoutes } from '@/App';
 import { AppSessionContextProvider } from '@/context/AppSessionContext';
 import { QrCameraScanner } from '@/features/qr/QrCameraScanner';
+import { QrSignageTemplate } from '@/features/qr/QrSignageTemplate';
 import { I18nProvider } from '@/i18n/I18nContext';
 
 function renderAtRoute(initialRoute: string) {
@@ -186,5 +187,55 @@ describe('BADYNAV extended component, hardware-API, and Admin CRUD tests', () =>
     await user.click(screen.getByRole('button', { name: /Start Navigation/i }));
     await user.click(await screen.findByRole('button', { name: /Recalculate Route/i }));
     expect(await screen.findByText(/Route recalculated against active graph state/i)).toBeInTheDocument();
+  });
+
+  it('toggles Light/Dark theme and Accessibility settings classes on root element', async () => {
+    seedAuthenticatedUser('student');
+    const user = userEvent.setup();
+    renderAtRoute('/settings');
+
+    await user.click(await screen.findByRole('button', { name: 'Dark Mode' }));
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+
+    await user.click(screen.getByLabelText(/Large Readable Text/i));
+    expect(document.documentElement.classList.contains('badya-a11y-large-text')).toBe(true);
+
+    await user.click(screen.getByLabelText(/High-Contrast Mode/i));
+    expect(document.documentElement.classList.contains('badya-a11y-high-contrast')).toBe(true);
+
+    expect(screen.getByText(/Bluetooth Low Energy \(BLE\) Beacons/i)).toBeInTheDocument();
+    expect(screen.getByText(/Hardware Not Installed/i)).toBeInTheDocument();
+
+    // Reset clean DOM classes for following tests
+    await user.click(screen.getByRole('button', { name: 'Light Mode' }));
+    await user.click(screen.getByLabelText(/Large Readable Text/i));
+    await user.click(screen.getByLabelText(/High-Contrast Mode/i));
+  });
+
+  it('renders physical QR signage plate template with Scan to Locate Yourself callout', () => {
+    render(
+      <I18nProvider>
+        <QrSignageTemplate
+          checkpoint={{
+            id: 'qr-cds-f0',
+            qrToken: 'PROVISIONAL_CDS_F0_LOBBY',
+            buildingId: 'computing-data-science',
+            floorLevel: 'ground',
+            category: 'main-entrance',
+            label: { en: 'Main Entrance Lobby', ar: 'بهو المدخل الرئيسي' },
+            isActive: true,
+            isMockSample: true,
+            linkedMapPointId: 'CDS-F0-LOBBY',
+          }}
+          buildingName="School of Computing and Data Science"
+          qrDataUrl="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+        />
+      </I18nProvider>,
+    );
+
+    expect(screen.getByTestId('qr-signage-plate')).toBeInTheDocument();
+    expect(screen.getByText(/Scan to Locate Yourself/i)).toBeInTheDocument();
+    expect(screen.getByText(/PROVISIONAL_CDS_F0_LOBBY/i)).toBeInTheDocument();
+    expect(screen.getByText(/CDS-F0-LOBBY/i)).toBeInTheDocument();
   });
 });

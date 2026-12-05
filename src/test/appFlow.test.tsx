@@ -153,10 +153,25 @@ describe('BADYNAV end-to-end user journeys and Admin RBAC', () => {
     expect(await screen.findByText(/Official Campus GPS Coordinates Pending/i)).toBeInTheDocument();
 
     // Switch across primary navigation presentation modes without losing destination
-    await user.click(screen.getByRole('tab', { name: /Direction Arrow/i }));
+    expect(screen.getByRole('tab', { name: /Self-Guided Map/i })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: /Live Navigation/i }));
     expect(screen.getByRole('heading', { name: /Engineering Building/i })).toBeInTheDocument();
 
-    await user.click(screen.getByRole('tab', { name: /Step-by-Step/i }));
+    await user.click(screen.getByRole('tab', { name: /Step-by-Step Navigation/i }));
     expect(screen.getByRole('heading', { name: /Engineering Building/i })).toBeInTheDocument();
+  });
+
+  it('allows Guest access from welcome screen while keeping Admin console restricted', async () => {
+    const user = userEvent.setup();
+    renderAtRoute('/');
+
+    await user.click(await screen.findByRole('button', { name: /Continue as Guest/i }));
+    expect(await screen.findByText(/Guest Access \(Read-Only Navigation\)/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Master Cafeteria' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Gym' })).toBeInTheDocument();
+
+    renderAtRoute('/admin');
+    expect(await screen.findByText(/Administrative Access Restricted/i)).toBeInTheDocument();
   });
 });

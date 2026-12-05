@@ -23,6 +23,7 @@ export interface RecentDestination {
 
 export interface ActiveNavigationState {
   destinationId: string;
+  originPointId?: string;
   destinationNameEn: string;
   destinationNameAr: string;
   destinationBuildingId: string;

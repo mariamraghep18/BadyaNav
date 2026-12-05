@@ -14,7 +14,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { Badge, BrandLogo, LanguageSwitcher } from '@/components/ui';
+import { Badge, BrandLogo, LanguageSwitcher, ThemeToggle } from '@/components/ui';
 import { useI18n } from '@/hooks';
 import type { AdminModuleKey } from '@/types';
 import { cn } from '@/utils/cn';
@@ -109,6 +109,7 @@ export function AdminLayout({ activeModule, onSelectModule, children }: AdminLay
             <div className="hidden md:block">
               <Badge tone="banner">{t.common.mockLabel}</Badge>
             </div>
+            <ThemeToggle tone="dark" />
             <LanguageSwitcher tone="dark" />
             <NavLink
               to="/home"

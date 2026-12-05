@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { ArrowRight, CheckCircle2, QrCode, Sparkles } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -9,12 +9,34 @@ import {
   MockPhaseBanner,
   StateView,
 } from '@/components/ui';
+import { appEnv } from '@/config/env';
 import { QrCameraScanner } from '@/features/qr/QrCameraScanner';
 import { useAppSession, useI18n } from '@/hooks';
 import { AppMobileShell } from '@/layouts/AppMobileShell';
 import { OnboardingLayout } from '@/layouts/OnboardingLayout';
-import { qrService } from '@/services';
-import type { QrValidationResult, ScannedLocationRecord } from '@/types';
+import { qrService, springBootService } from '@/services';
+import type { QrCheckpointCategory, QrValidationResult, ScannedLocationRecord } from '@/types';
+
+const VALID_QR_CATEGORIES: ReadonlyArray<QrCheckpointCategory> = [
+  'main-entrance',
+  'side-entrance',
+  'back-entrance',
+  'elevator',
+  'stairs',
+  'main-corridor',
+];
+
+function mapFloorLevel(level: number): ScannedLocationRecord['floorLevel'] {
+  if (level === 1) return 'first';
+  if (level === 2) return 'second';
+  return 'ground';
+}
+
+function mapQrCategory(cat: string): QrCheckpointCategory {
+  return VALID_QR_CATEGORIES.includes(cat as QrCheckpointCategory)
+    ? (cat as QrCheckpointCategory)
+    : 'main-entrance';
+}
 
 export function QrScanPage() {
   const { t, pickText } = useI18n();
@@ -23,13 +45,101 @@ export function QrScanPage() {
 
   const [manualToken, setManualToken] = useState('');
   const [validation, setValidation] = useState<QrValidationResult | null>(null);
+  const [resolving, setResolving] = useState(false);
   const [renderTimestampMs] = useState(() => Date.now());
-  const checkpoints = qrService.getAvailableCheckpoints();
+  const [backendError, setBackendError] = useState<string | null>(null);
+  const [backendSamples, setBackendSamples] = useState<
+    Array<{
+      id: string;
+      qrToken: string;
+      buildingId: string;
+      floorId: string;
+      floorLevel: number;
+      entranceLabelEn: string;
+      entranceLabelAr: string;
+      checkpointCategory: string;
+      mapPointId: string | null;
+      verificationStatus: string;
+      physicallyVerified: boolean;
+    }>
+  >([]);
+  const checkpoints = appEnv.isBackendConfigured ? [] : qrService.getAvailableCheckpoints();
 
-  const handlePayload = (
+  useEffect(() => {
+    if (!appEnv.isBackendConfigured) return;
+    let active = true;
+    springBootService
+      .listCdsQrCheckpoints()
+      .then((list) => {
+        if (active) {
+          setBackendSamples(list);
+          setBackendError(null);
+        }
+      })
+      .catch((err: unknown) => {
+        if (active) {
+          setBackendSamples([]);
+          setBackendError(err instanceof Error ? err.message : 'Unable to reach QR verification service.');
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handlePayload = async (
     payload: string,
     method: ScannedLocationRecord['scanMethod'],
   ) => {
+    if (appEnv.isBackendConfigured) {
+      setResolving(true);
+      try {
+        const res = await springBootService.resolveQrToken(payload.trim());
+        const record: ScannedLocationRecord = {
+          checkpointId: res.checkpointId,
+          qrToken: res.qrToken,
+          buildingId: res.buildingId,
+          floorLevel: mapFloorLevel(res.floorLevel),
+          category: mapQrCategory(res.checkpointCategory),
+          label: { en: res.entranceLabelEn, ar: res.entranceLabelAr },
+          scannedAt: new Date().toISOString(),
+          scanMethod: method,
+          isMockSample: !res.physicallyVerified,
+          linkedMapPointId: res.mapPointId,
+          physicallyVerified: res.physicallyVerified,
+          verificationStatus: res.verificationStatus,
+        };
+        qrService.saveScannedLocation(record);
+        refreshScannedLocation();
+        setValidation({
+          valid: true,
+          checkpoint: {
+            id: res.checkpointId,
+            qrToken: res.qrToken,
+            buildingId: res.buildingId,
+            floorLevel: record.floorLevel,
+            category: record.category,
+            label: record.label,
+            isActive: true,
+            isMockSample: !res.physicallyVerified,
+            linkedMapPointId: res.mapPointId,
+          },
+        });
+      } catch (err: unknown) {
+        setValidation({
+          valid: false,
+          errorMessageEn:
+            err instanceof Error
+              ? err.message
+              : 'This QR token could not be verified by BADYNAV.',
+          errorMessageAr: 'تعذر التحقق من رمز QR عبر الخادم.',
+        });
+      } finally {
+        setResolving(false);
+      }
+      return;
+    }
+
     const result = qrService.validateQrPayload(payload, method);
     setValidation(result);
     if (result.valid) {
@@ -39,7 +149,7 @@ export function QrScanPage() {
 
   const handleManualSubmit = (e: FormEvent) => {
     e.preventDefault();
-    handlePayload(manualToken, 'manual-token');
+    void handlePayload(manualToken, 'manual-token');
   };
 
   const content = (
@@ -57,7 +167,7 @@ export function QrScanPage() {
 
       <Card accent="brown" padding="md" className="space-y-4">
         <QrCameraScanner
-          onDecoded={(raw) => handlePayload(raw, 'camera')}
+          onDecoded={(raw) => void handlePayload(raw, 'camera')}
         />
 
         {validation && !validation.valid && (
@@ -112,6 +222,8 @@ export function QrScanPage() {
           body={t.qr.manualSectionNote}
         />
 
+        {backendError && <StateView variant="error" title={backendError} />}
+
         <form onSubmit={handleManualSubmit} className="flex flex-col sm:flex-row gap-2">
           <div className="flex-1">
             <Input
@@ -121,42 +233,65 @@ export function QrScanPage() {
               aria-label={t.qr.tokenPlaceholder}
             />
           </div>
-          <Button type="submit" variant="secondary" className="shrink-0">
+          <Button type="submit" variant="secondary" className="shrink-0" loading={resolving}>
             {t.qr.verifyToken}
           </Button>
         </form>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          {checkpoints.map((cp) => {
-            const isExpired = Boolean(
-              cp.expiresAt && new Date(cp.expiresAt).getTime() <= renderTimestampMs,
-            );
-            return (
+          {appEnv.isBackendConfigured && backendSamples.length > 0
+            ? backendSamples.map((cp) => (
               <button
                 key={cp.id}
                 type="button"
-                onClick={() => handlePayload(cp.qrToken, 'phase1-mock-sample')}
+                onClick={() => void handlePayload(cp.qrToken, 'phase1-mock-sample')}
                 className="flex items-start justify-between gap-2 rounded-xl border border-[#E7DFD3] bg-[#FAF7F2] hover:bg-[#F4EFE6] p-3 text-start transition-colors cursor-pointer"
               >
                 <div className="min-w-0 space-y-1">
                   <p className="text-xs font-bold text-[#1E1915] truncate">
-                    {pickText(cp.label)}
+                    {pickText({ en: cp.entranceLabelEn, ar: cp.entranceLabelAr })}
                   </p>
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <Badge tone="neutral">{t.qr.categories[cp.category]}</Badge>
-                    {!cp.isActive && <Badge tone="danger">inactive</Badge>}
-                    {isExpired && <Badge tone="warning">expired</Badge>}
-                    {cp.isMockSample && cp.isActive && !isExpired && (
-                      <Badge tone="gold">
-                        <Sparkles className="h-3 w-3" aria-hidden="true" />
-                        {t.common.mockLabel}
-                      </Badge>
-                    )}
+                    <Badge tone="neutral">
+                      {t.qr.categories[mapQrCategory(cp.checkpointCategory)]}
+                    </Badge>
+                    <Badge tone={cp.physicallyVerified ? 'success' : 'warning'}>
+                      {cp.verificationStatus}
+                    </Badge>
                   </div>
                 </div>
               </button>
-            );
-          })}
+            ))
+            : checkpoints.map((cp) => {
+              const isExpired = Boolean(
+                cp.expiresAt && new Date(cp.expiresAt).getTime() <= renderTimestampMs,
+              );
+              return (
+                <button
+                  key={cp.id}
+                  type="button"
+                  onClick={() => void handlePayload(cp.qrToken, 'phase1-mock-sample')}
+                  className="flex items-start justify-between gap-2 rounded-xl border border-[#E7DFD3] bg-[#FAF7F2] hover:bg-[#F4EFE6] p-3 text-start transition-colors cursor-pointer"
+                >
+                  <div className="min-w-0 space-y-1">
+                    <p className="text-xs font-bold text-[#1E1915] truncate">
+                      {pickText(cp.label)}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Badge tone="neutral">{t.qr.categories[cp.category]}</Badge>
+                      {!cp.isActive && <Badge tone="danger">inactive</Badge>}
+                      {isExpired && <Badge tone="warning">expired</Badge>}
+                      {cp.isMockSample && cp.isActive && !isExpired && (
+                        <Badge tone="gold">
+                          <Sparkles className="h-3 w-3" aria-hidden="true" />
+                          {t.common.mockLabel}
+                        </Badge>
+                      )}
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
         </div>
 
         {!isAuthenticated && (

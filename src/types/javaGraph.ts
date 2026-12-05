@@ -129,6 +129,7 @@ export interface RouteDto {
   strategyUsed: RouteStrategyName;
   verticalPreference: VerticalAccessPreference;
   graphStatus: GraphDataStatus;
+  verifiedAccessible?: boolean;
   totalDistanceMeters: number | null;
   estimatedDurationSeconds: number | null;
   steps: RouteStepDto[];

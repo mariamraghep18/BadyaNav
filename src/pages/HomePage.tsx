@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import {
   ArrowRight,
   Building2,
@@ -14,9 +14,10 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Badge, Button, Card, Input, StateView } from '@/components/ui';
+import { appEnv } from '@/config/env';
 import { useAppSession, useI18n } from '@/hooks';
 import { AppMobileShell } from '@/layouts/AppMobileShell';
-import { campusService } from '@/services';
+import { campusService, springBootService } from '@/services';
 import { formatTimestamp } from '@/utils/format';
 
 export function HomePage() {
@@ -24,6 +25,7 @@ export function HomePage() {
   const {
     session,
     isAdmin,
+    isGuest,
     scannedLocation,
     gpsPosition,
     gpsStatus,
@@ -34,7 +36,44 @@ export function HomePage() {
   const navigate = useNavigate();
   const [quickQuery, setQuickQuery] = useState('');
 
-  const buildings = campusService.getBuildings().filter((b) => b.isActive);
+  const [buildings, setBuildings] = useState(() =>
+    appEnv.isBackendConfigured ? [] : campusService.getBuildings().filter((b) => b.isActive),
+  );
+  const [loadingBuildings, setLoadingBuildings] = useState(appEnv.isBackendConfigured);
+  const [buildingsError, setBuildingsError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!appEnv.isBackendConfigured) return;
+    let active = true;
+    springBootService
+      .getCampus()
+      .then(({ buildings: apiBuildings }) => {
+        if (active) {
+          setBuildings(apiBuildings.filter((b) => b.isActive));
+          setBuildingsError(null);
+        }
+      })
+      .catch((err: unknown) => {
+        if (active) {
+          setBuildings([]);
+          setBuildingsError(
+            err instanceof Error
+              ? err.message
+              : pickText({
+                  en: 'Unable to load campus directory from Spring Boot server.',
+                  ar: 'تعذر تحميل دليل الحرم الجامعي من الخادم.',
+                }),
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setLoadingBuildings(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [pickText]);
+
   const currentBuilding = scannedLocation
     ? campusService.getBuildingById(scannedLocation.buildingId)
     : undefined;
@@ -58,6 +97,20 @@ export function HomePage() {
                 <Badge tone="neutral" className="bg-white/10 text-[#FBF9F5] border-white/20">
                   {t.home.locationSources[locationSource]}
                 </Badge>
+                {isGuest ? (
+                  <Badge tone="neutral" className="bg-white/10 text-[#FBF9F5] border-white/20">
+                    {t.home.verificationGuestNotice}
+                  </Badge>
+                ) : (
+                  <>
+                    {session?.user.emailOtpVerified && (
+                      <Badge tone="success">{t.home.verificationEmailVerified}</Badge>
+                    )}
+                    {session && !session.user.affiliationVerified && (
+                      <Badge tone="warning">{t.home.verificationAffiliationPending}</Badge>
+                    )}
+                  </>
+                )}
               </div>
               <h1 className="text-xl sm:text-2xl font-bold">
                 {t.home.greetingPrefix} {session?.user.fullName}
@@ -204,8 +257,28 @@ export function HomePage() {
             <p className="text-xs sm:text-sm text-[#5D5247]">{t.home.campusBuildingsSubtitle}</p>
           </div>
 
+          {loadingBuildings ? (
+            <StateView
+              variant="loading"
+              title={pickText({ en: 'Loading campus buildings...', ar: 'جاري تحميل مباني الحرم...' })}
+            />
+          ) : buildingsError ? (
+            <StateView
+              variant="error"
+              title={pickText({ en: 'Backend Connection Error', ar: 'تعذر الاتصال بالخادم' })}
+              description={buildingsError}
+            />
+          ) : null}
+
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-            {buildings.map((building) => (
+            {buildings.map((building) => {
+              const isFacility =
+                building.id === 'master-cafeteria' ||
+                building.id === 'bayt' ||
+                building.id === 'gym';
+              const isCdsBuilding = building.id === 'computing-data-science';
+
+              return (
               <Card
                 key={building.id}
                 accent={building.accentTone}
@@ -238,16 +311,25 @@ export function HomePage() {
                     {building.isStartingPoint && (
                       <Badge tone="brand">{t.home.startingPointBadge}</Badge>
                     )}
+                    <Badge tone="neutral">
+                      {isFacility ? t.home.facilityBadge : t.home.academicBadge}
+                    </Badge>
                     {building.status !== 'operational' && (
                       <Badge tone={building.status === 'restricted' ? 'danger' : 'warning'}>
                         {building.status}
                       </Badge>
                     )}
-                    <Badge tone="gold">
-                      <Layers className="h-3 w-3" aria-hidden="true" />
-                      {t.home.floorsBadge}
-                    </Badge>
-                    <Badge tone="neutral">{t.home.coordinatesPendingBadge}</Badge>
+                    {!isFacility && (
+                      <Badge tone="gold">
+                        <Layers className="h-3 w-3" aria-hidden="true" />
+                        {t.home.floorsBadge}
+                      </Badge>
+                    )}
+                    {isCdsBuilding ? (
+                      <Badge tone="warning">{t.home.cdsProvisionalBadge}</Badge>
+                    ) : (
+                      <Badge tone="neutral">{t.home.coordinatesPendingBadge}</Badge>
+                    )}
                   </div>
                 </div>
 
@@ -263,7 +345,8 @@ export function HomePage() {
                   {t.home.configureRoute}
                 </Button>
               </Card>
-            ))}
+              );
+            })}
           </div>
         </section>
 

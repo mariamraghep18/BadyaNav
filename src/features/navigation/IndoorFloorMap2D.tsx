@@ -44,7 +44,14 @@ export function IndoorFloorMap2D({
   const routePolylinePoints =
     usePrototypeGraph && activeRoute && activeRoute.steps.length > 0
       ? [activeRoute.steps[0]!.fromPoint, ...activeRoute.steps.map((s) => s.toPoint)]
-          .filter((pt) => pt.schematicX !== null && pt.schematicY !== null)
+          .filter((pt) => {
+            const hasCoords = pt.schematicX !== null && pt.schematicY !== null;
+            if (!hasCoords) return false;
+            if (activeFloor?.floorPlanImageUrl && pt.floorId !== activeFloor.id) {
+              return false;
+            }
+            return true;
+          })
           .map((pt) => `${pt.schematicX},${pt.schematicY}`)
           .join(' ')
       : '';
@@ -112,11 +119,31 @@ export function IndoorFloorMap2D({
             </span>
             <Badge tone="gold">{activeFloor.floorPlanStatus}</Badge>
           </div>
-          <img
-            src={activeFloor.floorPlanImageUrl}
-            alt="Uploaded prototype floor plan"
-            className="w-full max-h-[320px] object-contain rounded-xl border border-[#E7DFD3]"
-          />
+          <div className="relative w-full">
+            <img
+              src={activeFloor.floorPlanImageUrl}
+              alt={`${activeBuilding ? pickText(activeBuilding.name) : ''} - ${pickText(activeFloor.name)}`}
+              className="w-full max-h-[340px] object-contain rounded-xl border border-[#E7DFD3]"
+            />
+            {routePolylinePoints && (
+              <svg
+                viewBox="0 0 100 100"
+                preserveAspectRatio="none"
+                className="absolute inset-0 h-full w-full pointer-events-none"
+                aria-hidden="true"
+              >
+                <polyline
+                  points={routePolylinePoints}
+                  fill="none"
+                  stroke="#CC783E"
+                  strokeWidth="1.8"
+                  strokeDasharray="2.5 1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            )}
+          </div>
         </div>
       ) : (
         <div className="relative overflow-auto rounded-2xl border border-[#D3C7B4] bg-[#FCFBF8] min-h-[340px] sm:min-h-[380px]">

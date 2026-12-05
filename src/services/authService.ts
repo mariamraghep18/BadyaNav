@@ -68,5 +68,7 @@ export const authService: AuthServiceContract = {
   logout(): void {
     removeStorageKey(STORAGE_KEYS.session, window.localStorage);
     removeStorageKey(STORAGE_KEYS.session, window.sessionStorage);
+    removeStorageKey(STORAGE_KEYS.authToken, window.localStorage);
+    removeStorageKey(STORAGE_KEYS.authToken, window.sessionStorage);
   },
 };
