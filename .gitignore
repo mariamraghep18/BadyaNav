@@ -1,31 +1,18 @@
-# Dependencies
-node_modules/
+# Java / Maven
+backend/target/
+*.class
 
-# Build outputs
-dist/
-dist-ssr/
+# Node / Vite
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
 
-# Local env
-.env
-.env.local
-.env.*.local
+# Local environment files
+frontend/.env.local
+frontend/.env.*.local
 
-# Logs
-npm-debug.log*
-*.log
-
-# Editor / OS
-.vscode/*
-!.vscode/extensions.json
+# IDE / OS
+.vscode/
+.idea/
 .DS_Store
 Thumbs.db
-
-# Coverage
-coverage/
-
-# Vercel
-.vercel/
-
-
-.vercel
-.env*

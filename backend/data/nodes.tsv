@@ -1,0 +1,83 @@
+id	label	floor	latitude	longitude	schematicX	schematicY	pointKind	confidence	surveyRecordId
+CDS-F0-C00	Corridor junction 1	0			20.6379	54.8387	corridor	approximate	
+CDS-F0-C01	Corridor junction 2	0			25.3283	54.8387	corridor	approximate	
+CDS-F0-C02	Corridor junction 3	0			34.3965	54.8387	corridor	approximate	
+CDS-F0-C03	Corridor junction 4	0			40.6504	54.8387	corridor	approximate	
+CDS-F0-C04	Corridor junction 5	0			47.8424	54.8387	corridor	approximate	
+CDS-F0-C05	Corridor junction 6	0			56.2852	54.8387	corridor	approximate	
+CDS-F0-C06	Corridor junction 7	0			62.2264	54.8387	corridor	approximate	
+CDS-F0-C07	Corridor junction 8	0			71.2946	54.8387	corridor	approximate	
+CDS-F0-C08	Corridor junction 9	0			75.0469	54.8387	corridor	approximate	
+CDS-F0-WEST-BEND	West wing corridor	0			20.6379	65.0723	corridor	approximate	
+CDS-F0-EAST-BEND	East wing corridor	0			74.4215	68.9655	corridor	approximate	
+CDS-F1-C00	Corridor junction 1	1			21.3068	54.9242	corridor	approximate	
+CDS-F1-C01	Corridor junction 2	1			25.9233	54.9242	corridor	approximate	
+CDS-F1-C02	Corridor junction 3	1			36.9318	54.9242	corridor	approximate	
+CDS-F1-C03	Corridor junction 4	1			43.3239	54.9242	corridor	approximate	
+CDS-F1-C04	Corridor junction 5	1			52.5568	54.9242	corridor	approximate	
+CDS-F1-C05	Corridor junction 6	1			61.7898	54.9242	corridor	approximate	
+CDS-F1-C06	Corridor junction 7	1			68.1818	54.9242	corridor	approximate	
+CDS-F1-C07	Corridor junction 8	1			76.7045	54.9242	corridor	approximate	
+CDS-F1-C08	Corridor junction 9	1			84.517	54.9242	corridor	approximate	
+CDS-F1-WEST-BEND	West wing corridor	1			21.3068	64.3939	corridor	approximate	
+CDS-F1-EAST-BEND	East wing corridor	1			83.8068	64.8674	corridor	approximate	
+CDS-F2-C00	Corridor junction 1	2			23.7649	46.7186	corridor	approximate	
+CDS-F2-C01	Corridor junction 2	2			29.3934	46.7186	corridor	approximate	
+CDS-F2-C02	Corridor junction 3	2			35.96	46.7186	corridor	approximate	
+CDS-F2-C03	Corridor junction 4	2			42.2139	46.7186	corridor	approximate	
+CDS-F2-C04	Corridor junction 5	2			48.7805	46.7186	corridor	approximate	
+CDS-F2-C05	Corridor junction 6	2			54.409	46.7186	corridor	approximate	
+CDS-F2-C06	Corridor junction 7	2			61.9137	46.7186	corridor	approximate	
+CDS-F2-C07	Corridor junction 8	2			69.7311	46.7186	corridor	approximate	
+CDS-F2-C08	Corridor junction 9	2			72.5453	46.7186	corridor	approximate	
+CDS-F2-WEST-BEND	West wing corridor	2			23.4522	61.1791	corridor	approximate	
+CDS-F2-EAST-BEND	East wing corridor	2			72.2326	57.842	corridor	approximate	
+CDS-F0-STAIR-04	Stair 04	0	29.859432	30.906217	20.0125	65.0723	stairs	approximate	CDS-GROUND-SURVEY-03
+CDS-F0-STAIR-03	Stair 03	0	29.859218	30.906447	34.3965	51.9466	stairs	approximate	CDS-GROUND-SURVEY-08
+CDS-F0-STAIR-02	Stair 02	0	29.859335	30.906416	62.2264	52.0578	stairs	approximate	CDS-GROUND-SURVEY-07
+CDS-F0-STAIR-01	Stair 01	0	29.859162	30.906686	81.9262	66.1846	stairs	approximate	CDS-GROUND-SURVEY-14
+CDS-F0-ELEVATOR	Elevator lobby	0	29.859158	30.906685			elevator	surveyed-position-unmapped	CDS-GROUND-SURVEY-13
+CDS-F1-STAIR-04	Stair 04	1	29.859471	30.906227	18.4659	64.8674	stairs	approximate	CDS-FIRST-SURVEY-07
+CDS-F1-STAIR-03	Stair 03	1	29.859433	30.906429	36.9318	52.6515	stairs	approximate	CDS-FIRST-SURVEY-05
+CDS-F1-STAIR-02	Stair 02	1	29.859262	30.906459	68.1818	51.1364	stairs	approximate	CDS-FIRST-SURVEY-03
+CDS-F1-STAIR-01	Stair 01	1	29.859169	30.906693	87.358	62.9735	stairs	approximate	CDS-FIRST-SURVEY-01
+CDS-F1-ELEVATOR	Elevator lobby	1	29.859169	30.906693			elevator	surveyed-position-unmapped	CDS-FIRST-SURVEY-01
+CDS-F2-STAIR-04	Stair 04	2			21.8887	56.7297	stairs	approximate	
+CDS-F2-STAIR-03	Stair 03	2			35.96	43.7152	stairs	approximate	
+CDS-F2-STAIR-02	Stair 02	2			61.9137	42.0467	stairs	approximate	
+CDS-F2-STAIR-01	Stair 01	2			79.4246	56.7297	stairs	approximate	
+CDS-F2-ELEVATOR	Elevator lobby	2	29.859183	30.906633			elevator	surveyed-position-unmapped	CDS-SECOND-SURVEY-06
+CDS-F0-LOBBY	Lobby	0	29.859226	30.906297	47.8424	58.3982	entrance	approximate	CDS-GROUND-SURVEY-01
+CDS-F0-CS011-DOOR	CS 011	0	29.859427	30.906219			poi	surveyed-position-unmapped	CDS-GROUND-SURVEY-02
+CDS-F0-CS010-DOOR	CS 010	0	29.85947	30.906344			poi	surveyed-position-unmapped	CDS-GROUND-SURVEY-04
+CDS-F0-GIRLS-BATHROOM-DOOR	GIRLS BATHROOM	0	29.85947	30.906332			poi	surveyed-position-unmapped	CDS-GROUND-SURVEY-05
+CDS-F0-BOYS-BATHROOM-DOOR	BOYS BATHROOM	0	29.859472	30.906315			poi	surveyed-position-unmapped	CDS-GROUND-SURVEY-06
+CDS-F0-CS09-DOOR	CS 09	0	29.859305	30.906459			poi	surveyed-position-unmapped	CDS-GROUND-SURVEY-09
+CDS-F0-CS08-DOOR	CS 08	0	29.85927	30.906507			poi	surveyed-position-unmapped	CDS-GROUND-SURVEY-10
+CDS-F0-CS01-DOOR	CS 01	0	29.859235	30.906519			poi	surveyed-position-unmapped	CDS-GROUND-SURVEY-11
+CDS-F0-CS07-DOOR	CS 07	0	29.859225	30.90661			poi	surveyed-position-unmapped	CDS-GROUND-SURVEY-12
+CDS-F1-CS125-DOOR	CS125	1	29.859302	30.906523	76.7045	51.6098	poi	marked-room-estimated-door	CDS-FIRST-SURVEY-02
+CDS-F1-CS126-DOOR	CS126	1	29.859262	30.906459	61.7898	51.8939	poi	marked-room-estimated-door	CDS-FIRST-SURVEY-03
+CDS-F1-CS128-DOOR	CS128	1	29.859471	30.906227	21.4489	52.5568	poi	marked-room-estimated-door	CDS-FIRST-SURVEY-07
+CDS-F1-CS129-DOOR	CS129	1	29.859471	30.906227	19.1761	57.6705	poi	marked-room-estimated-door	CDS-FIRST-SURVEY-07
+CDS-F1-CS130-DOOR	CS130	1	29.859471	30.906227	22.017	70.8333	poi	marked-room-estimated-door	CDS-FIRST-SURVEY-07
+CDS-F1-CS134-DOOR	CS134	1	29.859433	30.906429	43.3239	58.2386	poi	marked-room-estimated-door	CDS-FIRST-SURVEY-05
+CDS-F1-CS135-DOOR	CS135	1	29.859292	30.906459	61.7898	58.2386	poi	marked-room-estimated-door	CDS-FIRST-SURVEY-04
+CDS-F1-CS127-DOOR-1	CS127 door 1	1	29.859292	30.906459	52.9119	51.6098	poi	marked-room-estimated-door	CDS-FIRST-SURVEY-04
+CDS-F1-CS127-DOOR-2	CS127 door 2	1	29.859433	30.906429	43.3239	51.6098	poi	marked-room-estimated-door	CDS-FIRST-SURVEY-05
+CDS-F1-TOILETS	Toilets	1	29.859479	30.906367	25.9233	52.5568	poi	approximate	CDS-FIRST-SURVEY-06
+CDS-F1-SECRETARY	Secretary area	1	29.859169	30.906693	83.8068	69.1288	poi	approximate	CDS-FIRST-SURVEY-01
+CDS-F2-CS250-DOOR	CS250	2	29.859481	30.906254	22.2014	50.0556	poi	marked-room-estimated-door	CDS-SECOND-SURVEY-01
+CDS-F2-CS251-DOOR	CS251	2	29.859481	30.906254	23.4522	65.406	poi	marked-room-estimated-door	CDS-SECOND-SURVEY-01
+CDS-F2-CS252-DOOR	CS252	2	29.859481	30.906254	25.3283	65.406	poi	marked-room-estimated-door	CDS-SECOND-SURVEY-01
+CDS-F2-CS235-DOOR	CS235	2	29.859352	30.906401	42.2139	50.0556	poi	marked-room-estimated-door	CDS-SECOND-SURVEY-03
+CDS-F2-CS246-DOOR	CS246	2	29.859352	30.906401	42.2139	43.604	poi	marked-room-estimated-door	CDS-SECOND-SURVEY-03
+CDS-F2-CS245-DOOR	CS245	2	29.859322	30.906522	48.7805	43.604	poi	marked-room-estimated-door	CDS-SECOND-SURVEY-04
+CDS-F2-CS236-DOOR	CS236	2	29.859322	30.906522	54.409	50.0556	poi	marked-room-estimated-door	CDS-SECOND-SURVEY-04
+CDS-F2-CS244-DOOR	CS244	2	29.859322	30.906522	54.409	43.604	poi	marked-room-estimated-door	CDS-SECOND-SURVEY-04
+CDS-F2-CS237-DOOR	CS237	2	29.859272	30.906523	61.601	50.0556	poi	marked-room-estimated-door	CDS-SECOND-SURVEY-05
+CDS-F2-ENG242-DOOR	ENG242	2	29.859272	30.906523	69.7311	43.3815	poi	marked-room-estimated-door	CDS-SECOND-SURVEY-05
+CDS-F2-ENG241-DOOR	ENG241	2	29.859183	30.906633	73.7961	47.8309	poi	marked-room-estimated-door	CDS-SECOND-SURVEY-06
+CDS-F2-ENG240-DOOR	ENG240	2	29.859183	30.906633	70.6692	68.4093	poi	marked-room-estimated-door	CDS-SECOND-SURVEY-06
+CDS-F2-CS243-DOOR	CS243	2	29.859272	30.906523			poi	surveyed-position-unmapped	CDS-SECOND-SURVEY-05
+CDS-F2-TOILETS	Toilets	2	29.859411	30.906343	29.3934	43.7152	poi	approximate	CDS-SECOND-SURVEY-02

@@ -1,0 +1,42 @@
+:root {
+  /* Official Badya University brand tokens (logo-derived & minimalist white luxury) */
+  --badya-copper: #cc783e;
+  --badya-gold: #d6bd99;
+  --badya-gold-deep: #9b7847;
+  --badya-brown: #3b2516;
+  --badya-brown-deep: #26170d;
+  --badya-brown-soft: #5c3b24;
+  --badya-banner-red: #b84a42;
+  --badya-banner-red-soft: #f9ebe9;
+
+  /* Clean white & warm neutral surfaces */
+  --badya-canvas: #ffffff;
+  --badya-surface: #ffffff;
+  --badya-surface-warm: #faf7f2;
+  --badya-surface-elevated: #fcfaf7;
+  --badya-border: #e7dfd3;
+  --badya-border-strong: #d3c7b4;
+
+  /* Accessible ink tokens */
+  --badya-ink: #1e1915;
+  --badya-ink-secondary: #5d5247;
+  --badya-ink-muted: #6d6258;
+
+  /* Semantic state tokens */
+  --badya-success: #2c6e49;
+  --badya-success-soft: #eaf4ee;
+  --badya-warning: #a6631b;
+  --badya-warning-soft: #fbf1e4;
+  --badya-danger: #b43c35;
+  --badya-danger-soft: #fbecea;
+  --badya-info: #4b5d6b;
+  --badya-info-soft: #eef2f5;
+
+  /* Typography */
+  --font-latin: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-arabic: 'Cairo', 'Tahoma', 'Segoe UI', system-ui, sans-serif;
+
+  /* Subtle elevations */
+  --shadow-card: 0 1px 2px rgba(38, 23, 13, 0.04), 0 8px 24px -14px rgba(38, 23, 13, 0.09);
+  --shadow-floating: 0 12px 32px -12px rgba(38, 23, 13, 0.22);
+}
