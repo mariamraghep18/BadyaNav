@@ -34,6 +34,9 @@ export interface ScannedLocationRecord {
   scannedAt: string;
   scanMethod: 'camera' | 'manual-token' | 'phase1-mock-sample';
   isMockSample: boolean;
+  linkedMapPointId?: string | null;
+  physicallyVerified?: boolean;
+  verificationStatus?: string;
 }
 
 export interface QrValidationResult {
@@ -43,7 +46,8 @@ export interface QrValidationResult {
     | 'INVALID_FORMAT'
     | 'UNKNOWN_CHECKPOINT'
     | 'INACTIVE_CHECKPOINT'
-    | 'EXPIRED_CHECKPOINT';
+    | 'EXPIRED_CHECKPOINT'
+    | 'UNVERIFIED_CHECKPOINT';
   errorMessageEn?: string;
   errorMessageAr?: string;
 }

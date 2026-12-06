@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
 import { Compass, Home, QrCode, Search, Settings, ShieldCheck } from 'lucide-react';
-import { BrandLogo, LanguageSwitcher } from '@/components/ui';
+import { BrandLogo, LanguageSwitcher, ThemeToggle } from '@/components/ui';
 import { useAppSession, useI18n } from '@/hooks';
 import { cn } from '@/utils/cn';
 
@@ -78,12 +78,13 @@ export function AppMobileShell({ children }: { children: ReactNode }) {
                 <span>{t.nav.admin}</span>
               </NavLink>
             )}
+            <ThemeToggle />
             <LanguageSwitcher />
           </div>
         </div>
       </header>
 
-      <main className="flex-1 w-full mx-auto max-w-5xl px-4 pt-4 pb-24 lg:pb-10">
+      <main className="flex-1 w-full mx-auto max-w-5xl px-4 pt-4 pb-24 lg:pb-10 badya-fade-in">
         {children}
       </main>
 

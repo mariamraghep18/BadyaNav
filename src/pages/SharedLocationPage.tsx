@@ -1,9 +1,12 @@
+import { useEffect, useState } from 'react';
 import { MapPin, Navigation } from 'lucide-react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Badge, Button, Card, MockPhaseBanner, StateView } from '@/components/ui';
+import { appEnv } from '@/config/env';
 import { useI18n } from '@/hooks';
 import { OnboardingLayout } from '@/layouts/OnboardingLayout';
-import { campusService, shareService } from '@/services';
+import { campusService, shareService, springBootService } from '@/services';
+import type { LiveLocationShareSession } from '@/types';
 import { formatDistance, formatTimestamp } from '@/utils/format';
 
 export function SharedLocationPage() {
@@ -13,7 +16,36 @@ export function SharedLocationPage() {
   const navigate = useNavigate();
 
   const localShare = shareService.getActiveShare();
-  const matched = localShare && localShare.shareId === shareId ? localShare : null;
+  const [backendShare, setBackendShare] = useState<LiveLocationShareSession | null>(null);
+  const [loading, setLoading] = useState(Boolean(appEnv.isBackendConfigured && shareId));
+  const [fetchError, setFetchError] = useState<string | undefined>();
+
+  useEffect(() => {
+    if (!appEnv.isBackendConfigured || !shareId) return;
+    let active = true;
+    springBootService
+      .getShare(shareId)
+      .then((res) => {
+        if (active) {
+          setBackendShare(res);
+          setFetchError(undefined);
+        }
+      })
+      .catch((err: unknown) => {
+        if (active) {
+          setFetchError(err instanceof Error ? err.message : 'Share link unavailable or expired.');
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [shareId]);
+
+  const matched =
+    backendShare ?? (localShare && localShare.shareId === shareId ? localShare : null);
 
   const queryDest = searchParams.get('dest');
   const queryBuilding = searchParams.get('b');
@@ -33,7 +65,19 @@ export function SharedLocationPage() {
             body={t.navigation.share.providerNote}
           />
 
-          {!hasSnapshot ? (
+          {loading ? (
+            <StateView
+              variant="loading"
+              title={pickText({ en: 'Loading shared route snapshot...', ar: 'جاري تحميل رابط المشاركة...' })}
+            />
+          ) : fetchError ? (
+            <StateView
+              variant="error"
+              title={fetchError}
+              actionLabel={t.common.back}
+              onAction={() => void navigate('/')}
+            />
+          ) : !hasSnapshot ? (
             <StateView
               variant="empty"
               title={pickText({

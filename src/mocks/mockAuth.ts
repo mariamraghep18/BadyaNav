@@ -4,7 +4,7 @@ import type { AuthUser, UserRole } from '@/types';
  * Prototype-only mock authentication builder.
  * NEVER stores plaintext passwords and NEVER allows self-selecting 'admin'.
  */
-export type SelfSelectableRole = Exclude<UserRole, 'admin'>;
+export type SelfSelectableRole = Exclude<UserRole, 'admin' | 'super_admin' | 'guest' | 'user'>;
 
 export function createMockCampusUser(
   identifier: string,

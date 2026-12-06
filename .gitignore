@@ -23,9 +23,16 @@ Thumbs.db
 # Coverage
 coverage/
 
+# Backend build outputs
+backend/target/
+backend/.mvn/
+*.jar
+
 # Vercel
 .vercel/
-
-
 .vercel
-.env*
+.env
+.env.local
+.env.*.local
+!.env.example
+!backend/.env.example

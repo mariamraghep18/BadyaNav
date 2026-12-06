@@ -64,6 +64,7 @@ export const qrService = {
       scannedAt: new Date().toISOString(),
       scanMethod,
       isMockSample: match.isMockSample,
+      linkedMapPointId: match.linkedMapPointId ?? null,
     };
     writeStorageJson(STORAGE_KEYS.scannedLocation, record);
 
@@ -71,6 +72,10 @@ export const qrService = {
       valid: true,
       checkpoint: match,
     };
+  },
+
+  saveScannedLocation(record: ScannedLocationRecord): void {
+    writeStorageJson(STORAGE_KEYS.scannedLocation, record);
   },
 
   getRetainedScannedLocation(): ScannedLocationRecord | null {

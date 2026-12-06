@@ -66,13 +66,16 @@ export type PoiCategory =
   | 'teaching-lab'
   | 'deans-office'
   | 'vice-deans-office'
+  | 'staff-office'
   | 'elevator'
   | 'stairs'
   | 'restroom'
   | 'cafeteria'
   | 'library'
   | 'prayer-area'
-  | 'reception';
+  | 'reception'
+  | 'bayt'
+  | 'gym';
 
 export interface PointOfInterest {
   id: string;

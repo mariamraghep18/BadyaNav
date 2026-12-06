@@ -1,6 +1,6 @@
 import { CheckCircle2, Layers, ListOrdered, QrCode } from 'lucide-react';
 import { Badge, Card, StateView } from '@/components/ui';
-import { useI18n } from '@/hooks';
+import { useAppSession, useI18n } from '@/hooks';
 import type { ActiveNavigationState } from '@/types';
 import { cn } from '@/utils/cn';
 import { formatDistance } from '@/utils/format';
@@ -12,6 +12,7 @@ interface StepByStepViewProps {
 
 export function StepByStepView({ navigation, onEnablePrototype }: StepByStepViewProps) {
   const { language, t } = useI18n();
+  const { preferences } = useAppSession();
   const route = navigation.activeRoute;
 
   if (!route || route.steps.length === 0) {
@@ -29,10 +30,42 @@ export function StepByStepView({ navigation, onEnablePrototype }: StepByStepView
 
   return (
     <Card padding="md" className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
+        <Badge
+          tone={
+            route.graphStatus === 'verified' && route.verifiedAccessible ? 'success' : 'warning'
+          }
+        >
+          {route.graphStatus === 'verified' && route.verifiedAccessible
+            ? t.navigation.verifiedAccessibleBadge
+            : t.navigation.accessibilityUnverifiedBadge}
+        </Badge>
+        {preferences.avoidStairs && (
+          <Badge tone="gold">{t.settings.avoidStairsToggle}</Badge>
+        )}
+      </div>
+
       <ol className="space-y-2.5">
         {route.steps.map((step, index) => {
           const isCurrent = index === navigation.currentStepIndex;
           const isCompleted = index < navigation.currentStepIndex;
+          const rawInstruction = language === 'ar' ? step.instructionAr : step.instructionEn;
+          const simpleActionLabel =
+            language === 'ar'
+              ? step.maneuver === 'elevator'
+                ? 'استخدم المصعد'
+                : step.maneuver === 'stairs'
+                  ? 'استخدم السلم'
+                  : step.maneuver === 'arrive'
+                    ? 'الوصول للوجهة'
+                    : 'اتجه للأمام'
+              : step.maneuver === 'elevator'
+                ? 'Take Elevator'
+                : step.maneuver === 'stairs'
+                  ? 'Take Stairs'
+                  : step.maneuver === 'arrive'
+                    ? 'Arrive'
+                    : 'Continue';
 
           return (
             <li
@@ -60,8 +93,18 @@ export function StepByStepView({ navigation, onEnablePrototype }: StepByStepView
               </div>
 
               <div className="flex-1 min-w-0 space-y-1">
-                <p className="text-sm font-semibold text-[#1E1915]">
-                  {language === 'ar' ? step.instructionAr : step.instructionEn}
+                {preferences.clearInstructions && (
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#9B7847]">
+                    {simpleActionLabel}
+                  </p>
+                )}
+                <p
+                  className={cn(
+                    'font-semibold text-[#1E1915]',
+                    preferences.clearInstructions ? 'text-base leading-relaxed' : 'text-sm',
+                  )}
+                >
+                  {rawInstruction}
                 </p>
                 <div className="flex flex-wrap items-center gap-2 text-xs text-[#6D6258]">
                   <Badge tone="neutral">{formatDistance(step.distanceMeters, language)}</Badge>

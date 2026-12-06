@@ -7,3 +7,4 @@ export * from './LanguageSwitcher';
 export * from './MockPhaseBanner';
 export * from './Modal';
 export * from './StateView';
+export * from './ThemeToggle';

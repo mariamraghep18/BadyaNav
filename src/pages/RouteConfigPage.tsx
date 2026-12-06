@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowRight,
   Building,
@@ -9,11 +9,17 @@ import {
   Navigation,
 } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Badge, Button, Card, MockPhaseBanner } from '@/components/ui';
+import { Badge, Button, Card, MockPhaseBanner, StateView } from '@/components/ui';
+import { appEnv } from '@/config/env';
 import { useAppSession, useI18n } from '@/hooks';
 import { AppMobileShell } from '@/layouts/AppMobileShell';
-import { campusService, qrService, routingService } from '@/services';
-import type { NavigationPresentationMode, VerticalAccessPreference } from '@/types';
+import { campusService, qrService, routingService, springBootService } from '@/services';
+import type {
+  NavigationPresentationMode,
+  PointOfInterest,
+  RouteComparisonResult,
+  VerticalAccessPreference,
+} from '@/types';
 import { cn } from '@/utils/cn';
 import { formatDistance, formatDuration } from '@/utils/format';
 
@@ -23,56 +29,193 @@ export function RouteConfigPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
-  const pois = campusService.getPois();
-  const initialDestId = searchParams.get('destination') ?? pois[1]?.id ?? pois[0]?.id ?? '';
+  const initialLocalPois = appEnv.isBackendConfigured ? [] : campusService.getPois();
+  const [pois, setPois] = useState<PointOfInterest[]>(initialLocalPois);
+  const [originPoints, setOriginPoints] = useState<Array<{ id: string; label: string }>>([]);
+  const [originPointId, setOriginPointId] = useState('CDS-F0-LOBBY');
+  const initialDestId =
+    searchParams.get('destination') ?? initialLocalPois[1]?.id ?? initialLocalPois[0]?.id ?? '';
   const [selectedDestId, setSelectedDestId] = useState(initialDestId);
-  const [verticalPref, setVerticalPref] = useState<VerticalAccessPreference>('any');
+  const [verticalPref, setVerticalPref] = useState<VerticalAccessPreference>(
+    preferences.avoidStairs ? 'elevator' : 'any',
+  );
   const [mode, setMode] = useState<NavigationPresentationMode>(preferences.preferredMode);
-  const [usePrototypeGraph, setUsePrototypeGraph] = useState(false);
+  const [usePrototypeGraph, setUsePrototypeGraph] = useState(appEnv.isBackendConfigured);
+  const [loadingCampus, setLoadingCampus] = useState(appEnv.isBackendConfigured);
+  const [routeLoading, setRouteLoading] = useState(false);
+  const [apiError, setApiError] = useState('');
+  const [apiComparison, setApiComparison] = useState<RouteComparisonResult | null>(null);
+
+  useEffect(() => {
+    if (!appEnv.isBackendConfigured) return;
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (!active) return;
+      setLoadingCampus(true);
+      return springBootService
+        .getCampus()
+        .then(({ pois: apiPois, graph }) => {
+          if (!active) return;
+          routingService.setBackendGraph(graph);
+          setPois(apiPois);
+          setOriginPoints(
+            graph.points
+              .filter((point) => point.isAvailable)
+              .map((point) => ({ id: point.id, label: point.label })),
+          );
+          setSelectedDestId(
+            (current) => current || searchParams.get('destination') || apiPois[0]?.id || '',
+          );
+          setApiError('');
+        })
+        .catch((err: unknown) => {
+          if (!active) return;
+          setApiError(
+            err instanceof Error
+              ? err.message
+              : pickText({
+                  en: 'Failed to load building navigation data.',
+                  ar: 'تعذر تحميل بيانات المبنى من الخادم.',
+                }),
+          );
+        })
+        .finally(() => {
+          if (active) setLoadingCampus(false);
+        });
+    });
+    return () => {
+      active = false;
+    };
+  }, [searchParams, pickText]);
 
   const selectedPoi = pois.find((p) => p.id === selectedDestId) ?? pois[0];
+
+  useEffect(() => {
+    if (!appEnv.isBackendConfigured || !selectedPoi || !originPointId) return;
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (!active) return;
+      setRouteLoading(true);
+      return springBootService
+        .calculateRoute(originPointId, selectedPoi.id, verticalPref)
+        .then((value) => {
+          if (!active) return;
+          setApiComparison(value);
+          setApiError('');
+        })
+        .catch((err: unknown) => {
+          if (!active) return;
+          setApiComparison(null);
+          setApiError(
+            err instanceof Error
+              ? err.message
+              : pickText({
+                  en: 'Route calculation failed.',
+                  ar: 'تعذر حساب المسار من الخادم.',
+                }),
+          );
+        })
+        .finally(() => {
+          if (active) setRouteLoading(false);
+        });
+    });
+    return () => {
+      active = false;
+    };
+  }, [selectedPoi, originPointId, verticalPref, pickText]);
 
   const originCheckpoint = scannedLocation
     ? qrService.getAvailableCheckpoints().find((cp) => cp.id === scannedLocation.checkpointId)
     : undefined;
-  const originPointId = originCheckpoint?.linkedMapPointId ?? 'proto-pt-adm-main';
+  const localOriginPointId = originCheckpoint?.linkedMapPointId ?? 'proto-pt-adm-main';
 
-  const comparison = selectedPoi
-    ? routingService.calculateRouteComparison(
-        {
-          originPointId,
-          destinationId: selectedPoi.linkedMapPointId ?? 'proto-pt-adm-main',
-          verticalPreference: verticalPref,
-        },
-        usePrototypeGraph,
-      )
-    : null;
+  const localComparison =
+    !appEnv.isBackendConfigured && selectedPoi
+      ? routingService.calculateRouteComparison(
+          {
+            originPointId: localOriginPointId,
+            destinationId: selectedPoi.linkedMapPointId ?? 'proto-pt-adm-main',
+            verticalPreference: verticalPref,
+          },
+          usePrototypeGraph,
+        )
+      : null;
 
-  const handleStart = () => {
+  const comparison = appEnv.isBackendConfigured ? apiComparison : localComparison;
+
+  const handleStart = async () => {
     if (!selectedPoi) return;
-    configureAndStartNavigation({
-      poi: selectedPoi,
-      verticalPreference: verticalPref,
-      presentationMode: mode,
-      usePrototypeGraph,
-    });
-    void navigate('/navigate');
+    try {
+      await configureAndStartNavigation({
+        poi: selectedPoi,
+        verticalPreference: verticalPref,
+        presentationMode: mode,
+        usePrototypeGraph,
+        ...(appEnv.isBackendConfigured ? { originPointId } : {}),
+      });
+      void navigate('/navigate');
+    } catch (err) {
+      setApiError(
+        err instanceof Error
+          ? err.message
+          : pickText({
+              en: 'Unable to start navigation.',
+              ar: 'تعذر بدء التوجيه.',
+            }),
+      );
+    }
   };
 
   return (
     <AppMobileShell>
       <div className="mx-auto max-w-2xl space-y-5">
+        {loadingCampus && (
+          <StateView
+            variant="loading"
+            title={pickText({ en: 'Loading campus route data...', ar: 'جاري تحميل بيانات المسارات...' })}
+          />
+        )}
+        {apiError && (
+          <StateView
+            variant="error"
+            title={pickText({ en: 'API Connection Notice', ar: 'تنبيه اتصال الخادم' })}
+            description={apiError}
+          />
+        )}
         <div className="space-y-1">
           <h1 className="text-xl sm:text-2xl font-bold text-[#1E1915]">{t.routeConfig.title}</h1>
           <p className="text-xs sm:text-sm text-[#5D5247]">{t.routeConfig.subtitle}</p>
         </div>
 
         <Card accent="brown" padding="md" className="space-y-4">
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             <span className="text-xs font-bold uppercase tracking-wider text-[#9B7847]">
               {t.routeConfig.originLabel}
             </span>
-            {scannedLocation ? (
+            {appEnv.isBackendConfigured && originPoints.length > 0 ? (
+              <div className="space-y-1.5">
+                {scannedLocation && (
+                  <p className="text-xs text-[#5D5247]">
+                    {pickText({
+                      en: `Scanned QR: ${scannedLocation.label.en} (select verified graph point below if switching node).`,
+                      ar: `رمز QR الممسوح: ${scannedLocation.label.ar} (اختر نقطة البداية المعتمدة أدناه).`,
+                    })}
+                  </p>
+                )}
+                <select
+                  value={originPointId}
+                  onChange={(e) => setOriginPointId(e.target.value)}
+                  aria-label={t.routeConfig.originLabel}
+                  className="w-full min-h-11 rounded-xl border border-[#D3C7B4] bg-white px-3 py-2 text-sm font-semibold text-[#1E1915]"
+                >
+                  {originPoints.map((point) => (
+                    <option key={point.id} value={point.id}>
+                      {point.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : scannedLocation ? (
               <p className="text-sm font-semibold text-[#1E1915]">
                 {pickText(scannedLocation.label)}
               </p>
@@ -107,6 +250,11 @@ export function RouteConfigPage() {
 
         <Card accent="gold" padding="md" className="space-y-4">
           <h2 className="text-sm font-bold text-[#1E1915]">{t.routeConfig.verticalTitle}</h2>
+          {preferences.avoidStairs && (
+            <div className="rounded-xl border border-[#C5E0CF] bg-[#EAF4EE] px-3 py-2 text-xs font-medium text-[#235A3B]">
+              {t.routeConfig.avoidStairsActiveNotice}
+            </div>
+          )}
           <div className="grid grid-cols-3 gap-2">
             {(
               [
@@ -140,12 +288,31 @@ export function RouteConfigPage() {
               <span className="text-xs font-bold text-[#3B2516]">
                 {t.routeConfig.comparisonTitle}
               </span>
-              <Badge tone={usePrototypeGraph ? 'warning' : 'neutral'}>
-                {usePrototypeGraph ? t.common.mockLabel : t.common.pendingData}
+              <Badge
+                tone={
+                  appEnv.isBackendConfigured
+                    ? 'success'
+                    : usePrototypeGraph
+                      ? 'warning'
+                      : 'neutral'
+                }
+              >
+                {appEnv.isBackendConfigured
+                  ? 'Spring Boot API'
+                  : usePrototypeGraph
+                    ? t.common.mockLabel
+                    : t.common.pendingData}
               </Badge>
             </div>
 
-            {!usePrototypeGraph || !comparison ? (
+            {routeLoading ? (
+              <p className="text-xs text-[#5D5247]">
+                {pickText({
+                  en: 'Calculating route via Spring Boot Dijkstra engine...',
+                  ar: 'جاري حساب المسار عبر خادم Spring Boot...',
+                })}
+              </p>
+            ) : (!appEnv.isBackendConfigured && !usePrototypeGraph) || !comparison ? (
               <p className="text-xs text-[#5D5247] leading-relaxed">
                 {t.routeConfig.comparisonPending}
               </p>
@@ -176,18 +343,20 @@ export function RouteConfigPage() {
             )}
           </div>
 
-          <label className="flex items-start gap-2.5 rounded-xl border border-[#E9CFA8] bg-[#FBF1E4] p-3 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={usePrototypeGraph}
-              onChange={(e) => setUsePrototypeGraph(e.target.checked)}
-              className="mt-0.5 h-4 w-4 accent-[#3B2516]"
-            />
-            <div className="space-y-0.5 text-xs">
-              <p className="font-bold text-[#754310]">{t.routeConfig.prototypeToggleTitle}</p>
-              <p className="text-[#754310]/90">{t.routeConfig.prototypeToggleDesc}</p>
-            </div>
-          </label>
+          {!appEnv.isBackendConfigured && (
+            <label className="flex items-start gap-2.5 rounded-xl border border-[#E9CFA8] bg-[#FBF1E4] p-3 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={usePrototypeGraph}
+                onChange={(e) => setUsePrototypeGraph(e.target.checked)}
+                className="mt-0.5 h-4 w-4 accent-[#3B2516]"
+              />
+              <div className="space-y-0.5 text-xs">
+                <p className="font-bold text-[#754310]">{t.routeConfig.prototypeToggleTitle}</p>
+                <p className="text-[#754310]/90">{t.routeConfig.prototypeToggleDesc}</p>
+              </div>
+            </label>
+          )}
         </Card>
 
         <Card padding="md" className="space-y-3">
@@ -241,7 +410,7 @@ export function RouteConfigPage() {
           fullWidth
           disabled={!selectedPoi}
           rightIcon={<ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />}
-          onClick={handleStart}
+          onClick={() => void handleStart()}
         >
           {t.routeConfig.startNavigation}
         </Button>

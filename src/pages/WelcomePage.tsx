@@ -9,7 +9,7 @@ import { cn } from '@/utils/cn';
 
 export function WelcomePage() {
   const { language, setLanguage, t } = useI18n();
-  const { isAuthenticated, logout } = useAppSession();
+  const { isAuthenticated, continueAsGuest, logout } = useAppSession();
   const prefersReducedMotion = useReducedMotionPref();
   const navigate = useNavigate();
   const location = useLocation();
@@ -121,16 +121,28 @@ export function WelcomePage() {
                 {isAuthenticated ? t.nav.home : t.welcome.continueCta}
               </Button>
               {!isAuthenticated && (
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#6D6258]">
-                  <span>{t.welcome.skipQrNotice}</span>
-                  <button
-                    type="button"
-                    onClick={() => void navigate('/login')}
-                    className="font-semibold text-[#B84A42] hover:underline cursor-pointer shrink-0"
+                <>
+                  <Button
+                    variant="secondary"
+                    size="md"
+                    fullWidth
+                    onClick={() => {
+                      void continueAsGuest().then(() => void navigate('/home'));
+                    }}
                   >
-                    {t.login.title}
-                  </button>
-                </div>
+                    {t.welcome.guestCta}
+                  </Button>
+                  <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#6D6258]">
+                    <span>{t.welcome.skipQrNotice}</span>
+                    <button
+                      type="button"
+                      onClick={() => void navigate('/login')}
+                      className="font-semibold text-[#B84A42] hover:underline cursor-pointer shrink-0"
+                    >
+                      {t.login.title}
+                    </button>
+                  </div>
+                </>
               )}
             </div>
           </div>

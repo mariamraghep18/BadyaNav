@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Badge, BrandLogo, LanguageSwitcher } from '@/components/ui';
+import { Badge, BrandLogo, LanguageSwitcher, ThemeToggle } from '@/components/ui';
 import { useI18n } from '@/hooks';
 
 export function OnboardingLayout({ children }: { children: ReactNode }) {
@@ -14,6 +14,7 @@ export function OnboardingLayout({ children }: { children: ReactNode }) {
             <div className="hidden sm:block">
               <Badge tone="gold">{t.common.phaseNotice}</Badge>
             </div>
+            <ThemeToggle />
             <LanguageSwitcher />
           </div>
         </div>

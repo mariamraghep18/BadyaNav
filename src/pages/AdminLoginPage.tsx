@@ -2,23 +2,26 @@ import { useState, type FormEvent } from 'react';
 import { KeyRound, Lock, Mail, ShieldCheck } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Badge, BrandLogo, Button, Card, Input, MockPhaseBanner } from '@/components/ui';
+import { appEnv } from '@/config/env';
 import { useAppSession, useI18n } from '@/hooks';
 import { OnboardingLayout } from '@/layouts/OnboardingLayout';
+import { springBootService } from '@/services';
 import { validateLoginInput } from '@/utils/validation';
 
 export function AdminLoginPage() {
-  const { t } = useI18n();
+  const { t, pickText } = useI18n();
   const { loginAdminPortal } = useAppSession();
   const navigate = useNavigate();
 
   const [email, setEmail] = useState('');
   const [passphrase, setPassphrase] = useState('');
   const [issuedOtp, setIssuedOtp] = useState<string | null>(null);
+  const [otpRequestedBackend, setOtpRequestedBackend] = useState(false);
   const [otpInput, setOtpInput] = useState('');
   const [errorText, setErrorText] = useState<string | undefined>();
   const [submitting, setSubmitting] = useState(false);
 
-  const handleRequestOtp = (e: FormEvent) => {
+  const handleRequestOtp = async (e: FormEvent) => {
     e.preventDefault();
     const check = validateLoginInput(email, passphrase);
     if (!email.includes('@') || check.identifierError) {
@@ -30,24 +33,52 @@ export function AdminLoginPage() {
       return;
     }
     setErrorText(undefined);
+
+    if (appEnv.isBackendConfigured) {
+      setSubmitting(true);
+      try {
+        await springBootService.requestOtp(email.trim(), 'ADMIN_LOGIN');
+        setOtpRequestedBackend(true);
+      } catch (err: unknown) {
+        setErrorText(err instanceof Error ? err.message : 'Unable to dispatch admin OTP.');
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
     const code = String(Math.floor(100000 + Math.random() * 900000));
     setIssuedOtp(code);
   };
 
   const handleVerifyOtp = async (e: FormEvent) => {
     e.preventDefault();
-    if (!issuedOtp || otpInput.trim() !== issuedOtp) {
+    if (!appEnv.isBackendConfigured) {
+      if (!issuedOtp || otpInput.trim() !== issuedOtp) {
+        setErrorText(t.adminLogin.invalidOtp);
+        return;
+      }
+    } else if (otpInput.trim().length !== 6) {
       setErrorText(t.adminLogin.invalidOtp);
       return;
     }
+    setErrorText(undefined);
     setSubmitting(true);
     try {
-      await loginAdminPortal(email);
+      await loginAdminPortal(
+        email.trim(),
+        appEnv.isBackendConfigured ? passphrase : undefined,
+        appEnv.isBackendConfigured ? otpInput.trim() : undefined,
+      );
       void navigate('/admin', { replace: true });
+    } catch (err: unknown) {
+      setErrorText(err instanceof Error ? err.message : 'Administrator verification failed.');
     } finally {
       setSubmitting(false);
     }
   };
+
+  const showOtpStep = appEnv.isBackendConfigured ? otpRequestedBackend : Boolean(issuedOtp);
 
   return (
     <OnboardingLayout>
@@ -71,8 +102,8 @@ export function AdminLoginPage() {
             body={t.adminLogin.bannerBody}
           />
 
-          {!issuedOtp ? (
-            <form onSubmit={handleRequestOtp} noValidate className="space-y-4">
+          {!showOtpStep ? (
+            <form onSubmit={(e) => void handleRequestOtp(e)} noValidate className="space-y-4">
               <Input
                 label={t.adminLogin.emailLabel}
                 placeholder={t.adminLogin.emailPlaceholder}
@@ -90,18 +121,27 @@ export function AdminLoginPage() {
                 errorText={errorText}
                 leftAdornment={<Lock className="h-4 w-4" aria-hidden="true" />}
               />
-              <Button type="submit" variant="banner" size="lg" fullWidth>
-                {t.adminLogin.requestOtpBtn}
+              <Button type="submit" variant="banner" size="lg" fullWidth loading={submitting}>
+                {appEnv.isBackendConfigured ? t.login.sendOtpCta : t.adminLogin.requestOtpBtn}
               </Button>
             </form>
           ) : (
             <form onSubmit={(e) => void handleVerifyOtp(e)} noValidate className="space-y-4">
-              <div className="rounded-xl border border-[#D6BD99] bg-[#FAF7F2] p-3 text-xs space-y-1">
-                <p className="font-semibold text-[#5D5247]">{t.adminLogin.otpGeneratedNotice}</p>
-                <p className="font-mono text-lg font-bold tracking-widest text-[#3B2516]">
-                  {issuedOtp}
-                </p>
-              </div>
+              {!appEnv.isBackendConfigured && issuedOtp ? (
+                <div className="rounded-xl border border-[#D6BD99] bg-[#FAF7F2] p-3 text-xs space-y-1">
+                  <p className="font-semibold text-[#5D5247]">{t.adminLogin.otpGeneratedNotice}</p>
+                  <p className="font-mono text-lg font-bold tracking-widest text-[#3B2516]">
+                    {issuedOtp}
+                  </p>
+                </div>
+              ) : (
+                <div className="rounded-xl border border-[#C5E0CF] bg-[#EAF4EE] p-3 text-xs text-[#235A3B]">
+                  {pickText({
+                    en: 'A single-use 6-digit OTP was sent to the administrator email via Spring Boot SMTP.',
+                    ar: 'تم إرسال رمز تحقق مكون من ٦ أرقام إلى بريد المسؤول عبر خادم البريد.',
+                  })}
+                </div>
+              )}
 
               <Input
                 label={t.adminLogin.otpLabel}

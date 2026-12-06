@@ -1,4 +1,12 @@
-export type UserRole = 'student' | 'faculty' | 'staff' | 'visitor' | 'admin';
+export type UserRole =
+  | 'guest'
+  | 'user'
+  | 'student'
+  | 'faculty'
+  | 'staff'
+  | 'visitor'
+  | 'admin'
+  | 'super_admin';
 
 export interface AuthUser {
   id: string;
@@ -7,15 +15,18 @@ export interface AuthUser {
   fullName: string;
   role: UserRole;
   department?: string;
+  universityMemberId?: string;
   emailOtpVerified: boolean;
+  affiliationVerified?: boolean;
   isMockAccount: boolean;
 }
 
 export interface AuthSession {
   user: AuthUser;
+  token?: string | null;
   issuedAt: string;
   rememberSession: boolean;
-  authMode: 'mock-phase-1' | 'spring-boot-sso';
+  authMode: 'mock-phase-1' | 'spring-boot-sso' | 'spring-boot-jwt' | 'spring-boot-guest';
 }
 
 export interface LoginCredentials {

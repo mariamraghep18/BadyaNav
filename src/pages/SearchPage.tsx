@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, MapPin, Search } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -10,10 +10,11 @@ import {
   StateView,
 } from '@/components/ui';
 import { POI_CATEGORIES } from '@/config/constants';
+import { appEnv } from '@/config/env';
 import { useI18n } from '@/hooks';
 import { AppMobileShell } from '@/layouts/AppMobileShell';
-import { campusService } from '@/services';
-import type { PoiCategory } from '@/types';
+import { campusService, springBootService } from '@/services';
+import type { PoiCategory, PointOfInterest } from '@/types';
 import { cn } from '@/utils/cn';
 
 export function SearchPage() {
@@ -23,11 +24,53 @@ export function SearchPage() {
 
   const [query, setQuery] = useState(searchParams.get('q') ?? '');
   const [selectedCategory, setSelectedCategory] = useState<PoiCategory | 'all'>('all');
+  const [apiResults, setApiResults] = useState<PointOfInterest[]>([]);
+  const [loading, setLoading] = useState(appEnv.isBackendConfigured);
+  const [error, setError] = useState('');
 
-  const results = useMemo(
-    () => campusService.searchPois(query, selectedCategory),
+  useEffect(() => {
+    if (!appEnv.isBackendConfigured) return;
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (!active) return;
+      setLoading(true);
+      return springBootService
+        .search(query)
+        .then((items) => {
+          if (!active) return;
+          setApiResults(
+            selectedCategory === 'all'
+              ? items
+              : items.filter((poi) => poi.category === selectedCategory),
+          );
+          setError('');
+        })
+        .catch((err: unknown) => {
+          if (!active) return;
+          setError(
+            err instanceof Error
+              ? err.message
+              : pickText({
+                en: 'Failed to load campus destinations from the backend.',
+                ar: 'تعذر تحميل الوجهات من خادم الجامعة.',
+              }),
+          );
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+    });
+    return () => {
+      active = false;
+    };
+  }, [query, selectedCategory, pickText]);
+
+  const localResults = useMemo(
+    () =>
+      appEnv.isBackendConfigured ? [] : campusService.searchPois(query, selectedCategory),
     [query, selectedCategory],
   );
+  const results = appEnv.isBackendConfigured ? apiResults : localResults;
 
   return (
     <AppMobileShell>
@@ -101,7 +144,18 @@ export function SearchPage() {
           ))}
         </div>
 
-        {results.length === 0 ? (
+        {error ? (
+          <StateView
+            variant="error"
+            title={pickText({ en: 'Backend Connection Error', ar: 'تعذر الاتصال بالخادم' })}
+            description={error}
+          />
+        ) : loading ? (
+          <StateView
+            variant="loading"
+            title={pickText({ en: 'Loading campus destinations...', ar: 'جاري تحميل الوجهات...' })}
+          />
+        ) : results.length === 0 ? (
           <StateView
             variant="empty"
             title={t.search.emptyTitle}

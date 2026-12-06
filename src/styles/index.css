@@ -37,8 +37,24 @@
   }
 }
 
+@keyframes badya-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.badya-fade-in {
+  animation: badya-fade-up 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 .badya-card-shadow {
   box-shadow: var(--shadow-card);
+  transition: box-shadow 200ms ease, transform 200ms ease, border-color 200ms ease;
 }
 
 .badya-floating-shadow {
@@ -50,10 +66,84 @@
 }
 
 .badya-warm-gradient {
-  background: linear-gradient(180deg, #ffffff 0%, #faf7f2 100%);
+  background: linear-gradient(180deg, var(--badya-canvas) 0%, var(--badya-surface-warm) 100%);
+}
+
+/* Dark mode semantic surface and typography mappings */
+html.dark body,
+html.dark .bg-white,
+html.dark .bg-white\/95 {
+  background-color: var(--badya-surface) !important;
+  color: var(--badya-ink);
+}
+
+html.dark .bg-\[\#FAF7F2\],
+html.dark .bg-\[\#FCFBF8\],
+html.dark .bg-\[\#FCF8F0\],
+html.dark .bg-\[\#FBF9F5\] {
+  background-color: var(--badya-surface-warm) !important;
+}
+
+html.dark .bg-\[\#F4EFE6\] {
+  background-color: var(--badya-surface-elevated) !important;
+}
+
+html.dark .bg-\[\#FBF1E4\] {
+  background-color: #2f2314 !important;
+  color: #f6dec0 !important;
+}
+
+html.dark .bg-\[\#EAF4EE\] {
+  background-color: #162a1f !important;
+  color: #c2ebd1 !important;
+}
+
+html.dark .bg-\[\#FBECEA\],
+html.dark .bg-\[\#F9EBE9\] {
+  background-color: #301918 !important;
+  color: #f6c9c5 !important;
+}
+
+html.dark .text-\[\#1E1915\],
+html.dark .text-\[\#3B2516\],
+html.dark .text-\[\#754310\],
+html.dark .text-\[\#864E13\] {
+  color: var(--badya-ink) !important;
+}
+
+html.dark .text-\[\#5D5247\],
+html.dark .text-\[\#6D6258\] {
+  color: var(--badya-ink-secondary) !important;
+}
+
+html.dark .border-\[\#E7DFD3\],
+html.dark .border-\[\#E5DDD0\],
+html.dark .border-\[\#D3C7B4\] {
+  border-color: var(--badya-border) !important;
+}
+
+html.dark input,
+html.dark select,
+html.dark textarea {
+  background-color: var(--badya-surface-elevated);
+  color: var(--badya-ink);
+  border-color: var(--badya-border-strong);
+}
+
+/* Preserve white text on dark gradient heroes and filled brand buttons */
+html.dark .badya-hero-gradient .text-white,
+html.dark .bg-\[\#3B2516\] {
+  color: #fbf9f5 !important;
+}
+
+html.badya-a11y-high-contrast .border-\[\#E7DFD3\],
+html.badya-a11y-high-contrast .border-\[\#D3C7B4\] {
+  border-width: 2px !important;
+  border-color: var(--badya-border-strong) !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   *,
   *::before,
   *::after {

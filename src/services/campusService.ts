@@ -1,24 +1,30 @@
 import { MAX_RECENT_DESTINATIONS, STORAGE_KEYS } from '@/config/constants';
+import { appEnv } from '@/config/env';
 import type { Building, PoiCategory, PointOfInterest, RecentDestination } from '@/types';
 import { readStorageJson, removeStorageKey, writeStorageJson } from '@/utils/storage';
 import { adminService } from './adminService';
+import { springBootService } from './springBootService';
 
 export const campusService = {
   getBuildings(): Building[] {
-    return adminService.getWorkspace().buildings;
+    const backend = springBootService.getCachedCampus();
+    if (backend) return backend.buildings;
+    return appEnv.isBackendConfigured ? [] : adminService.getWorkspace().buildings;
   },
 
   getBuildingById(buildingId: string): Building | undefined {
-    return adminService.getWorkspace().buildings.find((b) => b.id === buildingId);
+    return campusService.getBuildings().find((b) => b.id === buildingId);
   },
 
   getPois(): PointOfInterest[] {
-    return adminService.getWorkspace().pois;
+    const backend = springBootService.getCachedCampus();
+    if (backend) return backend.pois;
+    return appEnv.isBackendConfigured ? [] : adminService.getWorkspace().pois;
   },
 
   searchPois(query: string, category: PoiCategory | 'all' = 'all'): PointOfInterest[] {
     const normalized = query.trim().toLowerCase();
-    return adminService.getWorkspace().pois.filter((poi) => {
+    return campusService.getPois().filter((poi) => {
       if (category !== 'all' && poi.category !== category) {
         return false;
       }
