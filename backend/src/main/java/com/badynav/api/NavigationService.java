@@ -3,7 +3,10 @@ package com.badynav.api;
 import com.badynav.domain.*;
 import com.badynav.repository.*;
 import com.badynav.routing.*;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.util.*;
+import javax.sql.DataSource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,6 +25,7 @@ public class NavigationService {
     private final PathSegmentRepository segmentRepo;
     private final PoiRepository poiRepo;
     private final PoiEntranceRepository entranceRepo;
+    private final DataSource dataSource;
 
     public NavigationService(
         CampusBuildingRepository buildingRepo,
@@ -30,7 +34,8 @@ public class NavigationService {
         MapPointRepository pointRepo,
         PathSegmentRepository segmentRepo,
         PoiRepository poiRepo,
-        PoiEntranceRepository entranceRepo
+        PoiEntranceRepository entranceRepo,
+        DataSource dataSource
     ) {
         this.buildingRepo = buildingRepo;
         this.floorRepo = floorRepo;
@@ -39,6 +44,21 @@ public class NavigationService {
         this.segmentRepo = segmentRepo;
         this.poiRepo = poiRepo;
         this.entranceRepo = entranceRepo;
+        this.dataSource = dataSource;
+    }
+
+    public Map<String, Object> livenessSummary() {
+        return map("status", "UP", "check", "liveness");
+    }
+
+    public boolean isDatabaseReady() {
+        try (Connection conn = dataSource.getConnection();
+             PreparedStatement stmt = conn.prepareStatement("SELECT 1")) {
+            stmt.setQueryTimeout(5);
+            return stmt.execute();
+        } catch (Exception ex) {
+            return false;
+        }
     }
 
     public Map<String, Object> healthSummary() {

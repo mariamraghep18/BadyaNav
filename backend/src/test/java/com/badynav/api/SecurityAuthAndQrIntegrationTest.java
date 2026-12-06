@@ -152,6 +152,18 @@ class SecurityAuthAndQrIntegrationTest {
 
         String adminToken = mapper.readTree(loginJson).get("token").asText();
 
+        // Admin cannot bypass 2FA OTP by calling login with adminPortal=false
+        mvc.perform(post("/api/v1/auth/login")
+                .contentType(JSON)
+                .content("""
+                        {
+                          "email": "superadmin@badya.edu.eg",
+                          "password": "TestSuperAdmin!2026",
+                          "adminPortal": false
+                        }
+                        """))
+                .andExpect(status().isForbidden());
+
         // Single-use OTP replay must fail
         mvc.perform(post("/api/v1/auth/login")
                 .contentType(JSON)

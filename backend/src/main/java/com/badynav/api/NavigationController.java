@@ -44,6 +44,23 @@ public class NavigationController {
         return summary;
     }
 
+    @GetMapping("/health/live")
+    public Map<String, Object> healthLive() {
+        return service.livenessSummary();
+    }
+
+    @GetMapping("/health/ready")
+    public ResponseEntity<Map<String, Object>> healthReady() {
+        boolean dbReady = service.isDatabaseReady();
+        Map<String, Object> body = NavigationService.map(
+                "status", dbReady ? "UP" : "DOWN",
+                "database", dbReady ? "UP" : "DOWN",
+                "check", "readiness");
+        return dbReady
+                ? ResponseEntity.ok(body)
+                : ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(body);
+    }
+
     @GetMapping("/campus/buildings")
     public List<Map<String, Object>> buildings() {
         return service.listBuildings();

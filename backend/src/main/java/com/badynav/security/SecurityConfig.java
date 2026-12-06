@@ -56,6 +56,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(
                                 "/api/v1/health",
+                                "/api/v1/health/**",
                                 "/api/v1/campus/**",
                                 "/api/v1/routing/graph",
                                 "/api/v1/search",
