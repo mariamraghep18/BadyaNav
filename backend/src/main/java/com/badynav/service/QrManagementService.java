@@ -62,6 +62,7 @@ public class QrManagementService {
             && building != null
             && !"pending_data".equals(building.getNavigationStatus());
 
+        boolean verified = cp.isPhysicallyVerified();
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("checkpointId", cp.getId());
         result.put("qrToken", cp.getQrToken());
@@ -73,8 +74,15 @@ public class QrManagementService {
         result.put("checkpointCategory", cp.getCheckpointCategory());
         result.put("mapPointId", cp.getMapPointId());
         result.put("routingSupported", routingSupported);
-        result.put("physicallyVerified", cp.isPhysicallyVerified());
+        result.put("physicallyVerified", verified);
+        result.put("locationVerificationReady", verified);
         result.put("verificationStatus", cp.getVerificationStatus());
+        result.put("statusMessageEn", verified
+            ? "Indoor location verified."
+            : "Indoor location checkpoint not yet available");
+        result.put("statusMessageAr", verified
+            ? "تم تأكيد نقطة الموقع الداخلي."
+            : "نقطة تحديد الموقع الداخلي غير متاحة حاليًا");
         return result;
     }
 

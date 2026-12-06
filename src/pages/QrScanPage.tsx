@@ -40,7 +40,7 @@ function mapQrCategory(cat: string): QrCheckpointCategory {
 
 export function QrScanPage() {
   const { t, pickText } = useI18n();
-  const { isAuthenticated, refreshScannedLocation, scannedLocation } = useAppSession();
+  const { isAuthenticated, continueAsGuest, refreshScannedLocation, scannedLocation } = useAppSession();
   const navigate = useNavigate();
 
   const [manualToken, setManualToken] = useState('');
@@ -95,6 +95,15 @@ export function QrScanPage() {
       setResolving(true);
       try {
         const res = await springBootService.resolveQrToken(payload.trim());
+        if (!res.physicallyVerified) {
+          setValidation({
+            valid: false,
+            errorCode: 'UNVERIFIED_CHECKPOINT',
+            errorMessageEn: t.qr.checkpointNotAvailableBody,
+            errorMessageAr: t.qr.checkpointNotAvailableBody,
+          });
+          return;
+        }
         const record: ScannedLocationRecord = {
           checkpointId: res.checkpointId,
           qrToken: res.qrToken,
@@ -104,7 +113,7 @@ export function QrScanPage() {
           label: { en: res.entranceLabelEn, ar: res.entranceLabelAr },
           scannedAt: new Date().toISOString(),
           scanMethod: method,
-          isMockSample: !res.physicallyVerified,
+          isMockSample: false,
           linkedMapPointId: res.mapPointId,
           physicallyVerified: res.physicallyVerified,
           verificationStatus: res.verificationStatus,
@@ -121,18 +130,33 @@ export function QrScanPage() {
             category: record.category,
             label: record.label,
             isActive: true,
-            isMockSample: !res.physicallyVerified,
+            isMockSample: false,
             linkedMapPointId: res.mapPointId,
           },
         });
       } catch (err: unknown) {
+        const rawMsg = err instanceof Error ? err.message : '';
+        let msgEn = 'This QR code is not a recognized BADYNAV checkpoint.';
+        let msgAr = 'رمز QR هذا غير مسجل ضمن نقاط BADYNAV المعتمدة.';
+        let code: QrValidationResult['errorCode'] = 'UNKNOWN_CHECKPOINT';
+        if (rawMsg.includes('EXPIRED')) {
+          code = 'EXPIRED_CHECKPOINT';
+          msgEn = 'This QR checkpoint has expired. You can continue browsing without scanning.';
+          msgAr = 'انتهت صلاحية رمز QR هذا. يمكنك متابعة التصفح بدون مسح الرمز.';
+        } else if (rawMsg.includes('INACTIVE')) {
+          code = 'INACTIVE_CHECKPOINT';
+          msgEn = t.qr.checkpointNotAvailableBody;
+          msgAr = t.qr.checkpointNotAvailableBody;
+        } else if (rawMsg.toLowerCase().includes('malformed') || rawMsg.toLowerCase().includes('empty')) {
+          code = 'INVALID_FORMAT';
+          msgEn = 'Please enter or scan a valid BADYNAV QR code.';
+          msgAr = 'يرجى إدخال أو مسح رمز QR صالح.';
+        }
         setValidation({
           valid: false,
-          errorMessageEn:
-            err instanceof Error
-              ? err.message
-              : 'This QR token could not be verified by BADYNAV.',
-          errorMessageAr: 'تعذر التحقق من رمز QR عبر الخادم.',
+          errorCode: code,
+          errorMessageEn: msgEn,
+          errorMessageAr: msgAr,
         });
       } finally {
         setResolving(false);
@@ -172,8 +196,12 @@ export function QrScanPage() {
 
         {validation && !validation.valid && (
           <StateView
-            variant="error"
-            title={t.qr.invalidTitle}
+            variant={validation.errorCode === 'UNVERIFIED_CHECKPOINT' ? 'empty' : 'error'}
+            title={
+              validation.errorCode === 'UNVERIFIED_CHECKPOINT'
+                ? t.qr.checkpointNotAvailableTitle
+                : t.qr.invalidTitle
+            }
             description={
               validation.errorMessageEn
                 ? pickText({
@@ -256,7 +284,7 @@ export function QrScanPage() {
                       {t.qr.categories[mapQrCategory(cp.checkpointCategory)]}
                     </Badge>
                     <Badge tone={cp.physicallyVerified ? 'success' : 'warning'}>
-                      {cp.verificationStatus}
+                      {cp.physicallyVerified ? t.qr.verifiedBadge : t.qr.notAvailableBadge}
                     </Badge>
                   </div>
                 </div>
@@ -279,8 +307,8 @@ export function QrScanPage() {
                     </p>
                     <div className="flex flex-wrap items-center gap-1.5">
                       <Badge tone="neutral">{t.qr.categories[cp.category]}</Badge>
-                      {!cp.isActive && <Badge tone="danger">inactive</Badge>}
-                      {isExpired && <Badge tone="warning">expired</Badge>}
+                      {!cp.isActive && <Badge tone="danger">{t.qr.unavailableBadge}</Badge>}
+                      {isExpired && <Badge tone="warning">{t.qr.expiredBadge}</Badge>}
                       {cp.isMockSample && cp.isActive && !isExpired && (
                         <Badge tone="gold">
                           <Sparkles className="h-3 w-3" aria-hidden="true" />
@@ -295,7 +323,16 @@ export function QrScanPage() {
         </div>
 
         {!isAuthenticated && (
-          <div className="pt-1 text-center">
+          <div className="pt-1 flex flex-wrap items-center justify-center gap-2">
+            <Button
+              variant="secondary"
+              onClick={() => {
+                void continueAsGuest();
+                void navigate('/home');
+              }}
+            >
+              {t.welcome.guestCta}
+            </Button>
             <Button variant="ghost" onClick={() => void navigate('/login')}>
               {t.qr.skipWithoutQr}
             </Button>

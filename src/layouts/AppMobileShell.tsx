@@ -84,7 +84,7 @@ export function AppMobileShell({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      <main className="flex-1 w-full mx-auto max-w-5xl px-4 pt-4 pb-24 lg:pb-10">
+      <main className="flex-1 w-full mx-auto max-w-5xl px-4 pt-4 pb-24 lg:pb-10 badya-fade-in">
         {children}
       </main>
 

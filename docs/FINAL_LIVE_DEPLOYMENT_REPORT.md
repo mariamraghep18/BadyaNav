@@ -40,7 +40,7 @@
 ## 5. Build & Test Results
 
 - **Backend (`mvn -B test -Dspring.profiles.active=postgres` on PostgreSQL `16.8` after Brevo HTTPS update):** PASS (`10/10` tests, `0` failures, `BUILD SUCCESS`; `57` Java 21 classes compiled cleanly).
-- **Frontend (`npm run typecheck`, `lint`, `test`):** PASS (`0` TS errors, `0` ESLint errors/warnings, `31/31` Vitest tests across `5` files).
+- **Frontend (`npm run typecheck`, `lint`, `test`, `build`):** PASS (`0` TS errors, `0` ESLint errors/warnings, `31/31` Vitest tests across `5` files, production `vite build` succeeded).
 - **Vercel Remote Build (`vercel deploy --yes`):** PASS (`READY`).
 
 ---
@@ -63,7 +63,8 @@
 
 ---
 
-## 8. Git Branch & Latest Commit
+## 9. QR & Label Hardening Completed
 
-- **Branch:** `feat/phase2-springboot-pwa` (`backup-main-phase1-stable` & `main` preserved untouched)
-- **Prior Commit:** `640979d` (updated with Brevo HTTPS integration & final deployment report in this commit)
+- **Unverified QR Checkpoints:** [QrManagementService.java](file:///c:/Users/Admin/OneDrive/Desktop/BadyaNav/backend/src/main/java/com/badynav/service/QrManagementService.java) now returns `locationVerificationReady` and localized status messages; [QrScanPage.tsx](file:///c:/Users/Admin/OneDrive/Desktop/BadyaNav/src/pages/QrScanPage.tsx) blocks unverified checkpoints (`!physicallyVerified`) from being saved as confirmed indoor locations and displays `"Indoor location checkpoint not yet available"` / `"نقطة تحديد الموقع الداخلي غير متاحة حاليًا"`.
+- **Guest & Browsing Access:** Users and guests can browse all 6 campus buildings, 3 floors, and directories without scanning any QR code.
+- **Natural Labels & Subtle Animations:** Replaced raw internal statuses (`PROVISIONAL_CDS`, `inactive`, `expired`, `Prototype / Demo`) in ordinary user views with natural Arabic/English labels while preserving technical statuses for Admins, and added lightweight `prefers-reduced-motion`-aware transitions in [index.css](file:///c:/Users/Admin/OneDrive/Desktop/BadyaNav/src/styles/index.css).

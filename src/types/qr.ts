@@ -46,7 +46,8 @@ export interface QrValidationResult {
     | 'INVALID_FORMAT'
     | 'UNKNOWN_CHECKPOINT'
     | 'INACTIVE_CHECKPOINT'
-    | 'EXPIRED_CHECKPOINT';
+    | 'EXPIRED_CHECKPOINT'
+    | 'UNVERIFIED_CHECKPOINT';
   errorMessageEn?: string;
   errorMessageAr?: string;
 }
