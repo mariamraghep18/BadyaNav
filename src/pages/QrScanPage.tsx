@@ -327,8 +327,13 @@ export function QrScanPage() {
             <Button
               variant="secondary"
               onClick={() => {
-                void continueAsGuest();
-                void navigate('/home');
+                void continueAsGuest()
+                  .then(() => void navigate('/home'))
+                  .catch((err: unknown) => {
+                    setBackendError(
+                      err instanceof Error ? err.message : 'Unable to start guest session.',
+                    );
+                  });
               }}
             >
               {t.welcome.guestCta}

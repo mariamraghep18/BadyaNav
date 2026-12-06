@@ -126,6 +126,9 @@ public class QrManagementService {
             throw new IllegalArgumentException("MapPoint belongs to a different floor");
         }
 
+        if (entranceLabelEn == null || entranceLabelEn.isBlank()) {
+            throw new IllegalArgumentException("entranceLabelEn is required");
+        }
         byte[] rand = new byte[6];
         RNG.nextBytes(rand);
         String token = "BNV-" + building.getCode() + "-F" + floor.getLevelIndex() + "-"

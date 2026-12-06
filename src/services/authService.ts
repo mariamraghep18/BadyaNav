@@ -35,6 +35,8 @@ export const authService: AuthServiceContract = {
     };
     removeStorageKey(STORAGE_KEYS.session, window.localStorage);
     removeStorageKey(STORAGE_KEYS.session, window.sessionStorage);
+    removeStorageKey(STORAGE_KEYS.authToken, window.localStorage);
+    removeStorageKey(STORAGE_KEYS.authToken, window.sessionStorage);
     writeStorageJson(
       STORAGE_KEYS.session,
       session,
@@ -68,6 +70,8 @@ export const authService: AuthServiceContract = {
   logout(): void {
     removeStorageKey(STORAGE_KEYS.session, window.localStorage);
     removeStorageKey(STORAGE_KEYS.session, window.sessionStorage);
+    removeStorageKey(STORAGE_KEYS.authToken, window.localStorage);
+    removeStorageKey(STORAGE_KEYS.authToken, window.sessionStorage);
     removeStorageKey(STORAGE_KEYS.authToken, window.localStorage);
     removeStorageKey(STORAGE_KEYS.authToken, window.sessionStorage);
   },

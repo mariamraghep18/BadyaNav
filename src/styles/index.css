@@ -72,6 +72,7 @@
 /* Dark mode semantic surface and typography mappings */
 html.dark body,
 html.dark .bg-white,
+html.dark .bg-white\/90,
 html.dark .bg-white\/95 {
   background-color: var(--badya-surface) !important;
   color: var(--badya-ink);

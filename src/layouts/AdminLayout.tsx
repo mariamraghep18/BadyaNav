@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { Badge, BrandLogo, LanguageSwitcher, ThemeToggle } from '@/components/ui';
+import { appEnv } from '@/config/env';
 import { useI18n } from '@/hooks';
 import type { AdminModuleKey } from '@/types';
 import { cn } from '@/utils/cn';
@@ -107,7 +108,9 @@ export function AdminLayout({ activeModule, onSelectModule, children }: AdminLay
 
           <div className="flex items-center gap-2">
             <div className="hidden md:block">
-              <Badge tone="banner">{t.common.mockLabel}</Badge>
+              <Badge tone="banner">
+                {appEnv.isBackendConfigured ? 'Spring Boot RBAC' : t.common.mockLabel}
+              </Badge>
             </div>
             <ThemeToggle tone="dark" />
             <LanguageSwitcher tone="dark" />
@@ -135,6 +138,7 @@ export function AdminLayout({ activeModule, onSelectModule, children }: AdminLay
               <span className="text-sm font-bold text-[#3B2516]">{t.admin.title}</span>
               <button
                 type="button"
+                aria-label={t.common.close}
                 onClick={() => setDrawerOpen(false)}
                 className="inline-flex h-9 w-9 items-center justify-center rounded-lg hover:bg-[#FAF7F2]"
               >

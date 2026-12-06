@@ -32,7 +32,9 @@ export function RouteConfigPage() {
   const initialLocalPois = appEnv.isBackendConfigured ? [] : campusService.getPois();
   const [pois, setPois] = useState<PointOfInterest[]>(initialLocalPois);
   const [originPoints, setOriginPoints] = useState<Array<{ id: string; label: string }>>([]);
-  const [originPointId, setOriginPointId] = useState('CDS-F0-LOBBY');
+  const [originPointId, setOriginPointId] = useState(
+    () => scannedLocation?.linkedMapPointId ?? 'CDS-F0-LOBBY',
+  );
   const initialDestId =
     searchParams.get('destination') ?? initialLocalPois[1]?.id ?? initialLocalPois[0]?.id ?? '';
   const [selectedDestId, setSelectedDestId] = useState(initialDestId);
@@ -40,7 +42,7 @@ export function RouteConfigPage() {
     preferences.avoidStairs ? 'elevator' : 'any',
   );
   const [mode, setMode] = useState<NavigationPresentationMode>(preferences.preferredMode);
-  const [usePrototypeGraph, setUsePrototypeGraph] = useState(appEnv.isBackendConfigured);
+  const [usePrototypeGraph, setUsePrototypeGraph] = useState(false);
   const [loadingCampus, setLoadingCampus] = useState(appEnv.isBackendConfigured);
   const [routeLoading, setRouteLoading] = useState(false);
   const [apiError, setApiError] = useState('');

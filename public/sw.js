@@ -52,10 +52,18 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // SPA navigation: network-first with static shell fallback when offline
+  // SPA navigation: network-first with static shell fallback when offline (and refresh cached shell)
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request).catch(() => caches.match('/index.html')),
+      fetch(request)
+        .then((networkResponse) => {
+          if (networkResponse.ok && networkResponse.type === 'basic') {
+            const copy = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put('/index.html', copy));
+          }
+          return networkResponse;
+        })
+        .catch(() => caches.match('/index.html')),
     );
     return;
   }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import { LocateFixed, MapPinned } from 'lucide-react';
 import { Badge, Button, MockPhaseBanner } from '@/components/ui';
@@ -16,13 +16,9 @@ export function LeafletOutdoorMap() {
   const mapRef = useRef<L.Map | null>(null);
   const layerGroupRef = useRef<L.LayerGroup | null>(null);
 
-  const verifiedBuildings = useMemo(
-    () =>
-      campusService
-        .getBuildings()
-        .filter((b) => b.coordinates.latitude !== null && b.coordinates.longitude !== null),
-    [],
-  );
+  const verifiedBuildings = campusService
+    .getBuildings()
+    .filter((b) => b.coordinates.latitude !== null && b.coordinates.longitude !== null);
 
   // Initialize Leaflet map instance once on mount
   useEffect(() => {

@@ -473,10 +473,21 @@ export const springBootService = {
       ? mapRoute(raw.primaryRoute as Record<string, unknown>)
       : null;
 
+    const fallbackOption = {
+      available: false,
+      distanceMeters: null,
+      estimatedSeconds: null,
+      reasonIfUnavailable: undefined,
+    };
+
     return {
       primaryRoute: route,
-      elevatorOption: raw.elevatorOption as RouteComparisonResult['elevatorOption'],
-      stairsOption: raw.stairsOption as RouteComparisonResult['stairsOption'],
+      elevatorOption:
+        (raw.elevatorOption as RouteComparisonResult['elevatorOption'] | null | undefined) ??
+        fallbackOption,
+      stairsOption:
+        (raw.stairsOption as RouteComparisonResult['stairsOption'] | null | undefined) ??
+        fallbackOption,
       closerOption: (raw.closerOption ?? 'insufficient-data') as RouteComparisonResult['closerOption'],
       recommendationReasonEn: asString(raw.recommendationReasonEn),
       recommendationReasonAr: asString(raw.recommendationReasonAr),

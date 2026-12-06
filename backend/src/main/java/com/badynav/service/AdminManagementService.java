@@ -136,6 +136,9 @@ public class AdminManagementService {
             throw new IllegalArgumentException("POI category is required");
         }
         String poiId = (id == null || id.isBlank()) ? "poi-" + UUID.randomUUID().toString().substring(0, 10) : id.trim();
+        if (id != null && !id.isBlank() && poiRepo.existsById(poiId)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "POI id already exists: " + poiId);
+        }
         PoiEntity poi = new PoiEntity();
         poi.setId(poiId);
         poi.setBuildingId(buildingId);
@@ -284,8 +287,8 @@ public class AdminManagementService {
         String safeUserId = Objects.requireNonNull(userId, "User id is required");
         AppUserEntity target = userRepo.findById(safeUserId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
-        if (active != null && !active && "SUPER_ADMIN".equals(target.getRole())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Cannot suspend or deactivate SUPER_ADMIN via API");
+        if ("SUPER_ADMIN".equals(target.getRole())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Cannot modify bootstrap SUPER_ADMIN via API");
         }
         if ("ADMIN".equals(target.getRole()) && !"SUPER_ADMIN".equals(actorRole)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only SUPER_ADMIN can modify ADMIN accounts");

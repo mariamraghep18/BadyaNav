@@ -164,7 +164,7 @@ export function UsersModule({
                   className="min-h-9 rounded-lg border border-[#D3C7B4] bg-white px-2 text-xs font-semibold"
                 >
                   <option value="active">active</option>
-                  {!backendMode && <option value="pending-otp">pending-otp</option>}
+                  <option value="pending-otp">pending-otp</option>
                   <option value="suspended">suspended</option>
                 </select>
               )}

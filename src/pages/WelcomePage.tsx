@@ -127,7 +127,9 @@ export function WelcomePage() {
                     size="md"
                     fullWidth
                     onClick={() => {
-                      void continueAsGuest().then(() => void navigate('/home'));
+                      void continueAsGuest()
+                        .then(() => void navigate('/home'))
+                        .catch(() => void navigate('/login'));
                     }}
                   >
                     {t.welcome.guestCta}

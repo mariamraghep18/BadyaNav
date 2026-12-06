@@ -18,7 +18,24 @@ export function SharedLocationPage() {
   const localShare = shareService.getActiveShare();
   const [backendShare, setBackendShare] = useState<LiveLocationShareSession | null>(null);
   const [loading, setLoading] = useState(Boolean(appEnv.isBackendConfigured && shareId));
+  const [campusLoaded, setCampusLoaded] = useState(!appEnv.isBackendConfigured);
   const [fetchError, setFetchError] = useState<string | undefined>();
+
+  useEffect(() => {
+    if (!appEnv.isBackendConfigured) return;
+    let active = true;
+    springBootService
+      .getCampus()
+      .then(() => {
+        if (active) setCampusLoaded(true);
+      })
+      .catch(() => {
+        if (active) setCampusLoaded(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!appEnv.isBackendConfigured || !shareId) return;
@@ -52,7 +69,7 @@ export function SharedLocationPage() {
   const queryCheckpoint = searchParams.get('cp');
 
   const buildingId = matched?.buildingId ?? queryBuilding;
-  const building = buildingId ? campusService.getBuildingById(buildingId) : undefined;
+  const building = buildingId && campusLoaded ? campusService.getBuildingById(buildingId) : undefined;
   const hasSnapshot = Boolean(matched || queryDest || queryCheckpoint);
 
   return (

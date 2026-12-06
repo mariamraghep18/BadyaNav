@@ -204,6 +204,9 @@ public class AuthService {
             }
             verifyAndConsumeOtp(email, "ADMIN_LOGIN", otpCode);
         } else {
+            if (isAdminRole(user.getRole())) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Administrators must sign in through the Admin Portal with OTP");
+            }
             if (otpCode != null && !otpCode.isBlank()) {
                 verifyAndConsumeOtp(email, "USER_LOGIN", otpCode);
             } else if (password != null && user.getPasswordHash() != null && passwordEncoder.matches(password, user.getPasswordHash())) {
@@ -248,7 +251,8 @@ public class AuthService {
     }
 
     private void enforceDomainPolicy(String email) {
-        if (!email.contains("@") || email.indexOf('@') == email.length() - 1) {
+        int atIdx = email.indexOf('@');
+        if (atIdx <= 0 || atIdx == email.length() - 1) {
             throw new IllegalArgumentException("Valid email address is required");
         }
         if (allowedEmailDomains.isEmpty()) return;

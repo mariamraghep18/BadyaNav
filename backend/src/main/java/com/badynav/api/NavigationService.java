@@ -5,6 +5,7 @@ import com.badynav.repository.*;
 import com.badynav.routing.*;
 import java.util.*;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Database-backed adapter bridging PostgreSQL JPA datasets and the pure Java OOP routing engine.
@@ -54,6 +55,7 @@ public class NavigationService {
         return m;
     }
 
+    @Transactional(readOnly = true)
     public List<Map<String, Object>> listBuildings() {
         List<CampusBuildingEntity> all = buildingRepo.findAllByOrderByIdAsc();
         List<Map<String, Object>> out = new ArrayList<>();
@@ -99,6 +101,7 @@ public class NavigationService {
         return out;
     }
 
+    @Transactional(readOnly = true)
     public List<Map<String, Object>> listPois() {
         Map<String, List<String>> doorMap = buildDoorMap();
         return poiRepo.findAllByOrderByBuildingIdAscFloorLevelAscIdAsc().stream()
@@ -106,6 +109,7 @@ public class NavigationService {
             .toList();
     }
 
+    @Transactional(readOnly = true)
     public List<Map<String, Object>> searchPois(String query) {
         String q = normalize(query == null ? "" : query);
         Map<String, List<String>> doorMap = buildDoorMap();
@@ -119,6 +123,7 @@ public class NavigationService {
             .toList();
     }
 
+    @Transactional(readOnly = true)
     public Map<String, Object> routingGraphSnapshot() {
         GraphReleaseEntity release = releaseRepo.findFirstByBuildingIdOrderByCreatedAtDesc(CDS_BUILDING).orElse(null);
         List<MapPointEntity> pts = pointRepo.findAll();
@@ -134,16 +139,17 @@ public class NavigationService {
         return out;
     }
 
+    @Transactional(readOnly = true)
     public Map<String, Object> calculate(String start, String destination, String preference, String transport) {
         if (start == null || start.isBlank() || destination == null || destination.isBlank()) {
             throw new IllegalArgumentException("startPointId and destinationPointId are required");
         }
-        if (transport != null && !transport.equals("WALKING")) {
+        if (transport != null && !transport.trim().equalsIgnoreCase("WALKING")) {
             throw new IllegalArgumentException("Only WALKING transport is supported");
         }
         VerticalPreference mode = preference == null || preference.isBlank()
             ? VerticalPreference.BEST_AVAILABLE
-            : VerticalPreference.valueOf(preference);
+            : VerticalPreference.valueOf(preference.trim().toUpperCase(Locale.ROOT));
 
         LoadedGraph loaded = loadCampusGraphFromDb();
         CampusGraph graph = loaded.graph();

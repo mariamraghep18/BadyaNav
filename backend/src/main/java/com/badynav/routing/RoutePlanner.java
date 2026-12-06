@@ -8,6 +8,9 @@ public class RoutePlanner {
     public Route calculateRoute(CampusGraph graph, String start, Destination destination) {
         Route best = null;
         for (String doorId : destination.getEntrancePointIds()) {
+            if (doorId == null || graph.getPoint(doorId) == null) {
+                continue;
+            }
             Route candidate = calculateRoute(graph, start, doorId);
             if (candidate != null && (best == null ||
                 candidate.getTotalDistance() < best.getTotalDistance())) {
