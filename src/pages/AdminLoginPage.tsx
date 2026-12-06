@@ -162,6 +162,23 @@ export function AdminLoginPage() {
               >
                 {t.adminLogin.verifyAndEnter}
               </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                fullWidth
+                onClick={() => {
+                  setIssuedOtp(null);
+                  setOtpRequestedBackend(false);
+                  setOtpInput('');
+                  setErrorText(undefined);
+                }}
+              >
+                {pickText({
+                  en: 'Change email or request a new code',
+                  ar: 'تغيير البريد أو طلب رمز جديد',
+                })}
+              </Button>
             </form>
           )}
 

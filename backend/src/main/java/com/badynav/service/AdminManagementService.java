@@ -60,6 +60,10 @@ public class AdminManagementService {
         if (operationalStatus != null) b.setOperationalStatus(operationalStatus);
         if (active != null) b.setActive(active);
         if (latitude != null && longitude != null) {
+            if (!Double.isFinite(latitude) || !Double.isFinite(longitude)
+                || latitude < -90.0 || latitude > 90.0 || longitude < -180.0 || longitude > 180.0) {
+                throw new IllegalArgumentException("Invalid latitude/longitude coordinates");
+            }
             b.setLatitude(latitude);
             b.setLongitude(longitude);
             b.setCoordinatesStatus("verified");
@@ -125,6 +129,12 @@ public class AdminManagementService {
                 .orElseThrow(() -> new IllegalArgumentException("Invalid or cross-floor entrance node: " + safeDoorId));
         }
 
+        if (nameEn == null || nameEn.isBlank()) {
+            throw new IllegalArgumentException("POI nameEn is required");
+        }
+        if (category == null || category.isBlank()) {
+            throw new IllegalArgumentException("POI category is required");
+        }
         String poiId = (id == null || id.isBlank()) ? "poi-" + UUID.randomUUID().toString().substring(0, 10) : id.trim();
         PoiEntity poi = new PoiEntity();
         poi.setId(poiId);
@@ -207,8 +217,11 @@ public class AdminManagementService {
 
     @Transactional
     public GraphReleaseEntity publishBuildingGraph(String buildingId, boolean publish, String actorEmail, String actorRole) {
-        List<MapPointEntity> pts = pointRepo.findByBuildingIdOrderByFloorLevelAscIdAsc(buildingId);
-        List<PathSegmentEntity> segs = segmentRepo.findByBuildingIdOrderByIdAsc(buildingId);
+        String safeBuildingId = Objects.requireNonNull(buildingId, "Building id is required");
+        CampusBuildingEntity building = buildingRepo.findById(safeBuildingId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Building not found"));
+        List<MapPointEntity> pts = pointRepo.findByBuildingIdOrderByFloorLevelAscIdAsc(safeBuildingId);
+        List<PathSegmentEntity> segs = segmentRepo.findByBuildingIdOrderByIdAsc(safeBuildingId);
         if (publish && (pts.isEmpty() || segs.isEmpty())) {
             throw new IllegalArgumentException("Cannot publish empty graph for building: " + buildingId);
         }
@@ -231,12 +244,9 @@ public class AdminManagementService {
         release.setApprovedAt(Instant.now());
         releaseRepo.save(release);
 
-        String safeBuildingId = Objects.requireNonNull(buildingId, "Building id is required");
-        buildingRepo.findById(safeBuildingId).ifPresent(b -> {
-            b.setNavigationStatus(publish ? "verified_graph" : "provisional_graph");
-            b.setUpdatedAt(Instant.now());
-            buildingRepo.save(b);
-        });
+        building.setNavigationStatus(publish ? "verified_graph" : "provisional_graph");
+        building.setUpdatedAt(Instant.now());
+        buildingRepo.save(building);
 
         audit("GRAPH_PUBLISH_TOGGLED", "routes", actorEmail, actorRole,
             "Set building " + buildingId + " graph published=" + publish,
@@ -250,7 +260,8 @@ public class AdminManagementService {
 
     @Transactional
     public AppUserEntity updateUserRole(String userId, String role, String actorEmail, String actorRole) {
-        if (!Set.of("USER", "ADMIN").contains(role)) {
+        String normalizedRole = role == null ? "" : role.trim().toUpperCase(Locale.ROOT);
+        if (!Set.of("USER", "ADMIN").contains(normalizedRole)) {
             throw new IllegalArgumentException("Role must be USER or ADMIN");
         }
         String safeUserId = Objects.requireNonNull(userId, "User id is required");
@@ -259,12 +270,12 @@ public class AdminManagementService {
         if ("SUPER_ADMIN".equals(target.getRole())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Cannot downgrade bootstrap SUPER_ADMIN via API");
         }
-        target.setRole(role);
+        target.setRole(normalizedRole);
         target.setUpdatedAt(Instant.now());
         userRepo.save(target);
         audit("USER_ROLE_CHANGED", "users", actorEmail, actorRole,
-            "Updated user " + target.getUniversityEmail() + " role to " + role,
-            "تم تعديل صلاحية المستخدم " + target.getUniversityEmail() + " إلى " + role);
+            "Updated user " + target.getUniversityEmail() + " role to " + normalizedRole,
+            "تم تعديل صلاحية المستخدم " + target.getUniversityEmail() + " إلى " + normalizedRole);
         return target;
     }
 
@@ -273,7 +284,13 @@ public class AdminManagementService {
         String safeUserId = Objects.requireNonNull(userId, "User id is required");
         AppUserEntity target = userRepo.findById(safeUserId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
-        if (active != null && !"SUPER_ADMIN".equals(target.getRole())) {
+        if (active != null && !active && "SUPER_ADMIN".equals(target.getRole())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Cannot suspend or deactivate SUPER_ADMIN via API");
+        }
+        if ("ADMIN".equals(target.getRole()) && !"SUPER_ADMIN".equals(actorRole)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only SUPER_ADMIN can modify ADMIN accounts");
+        }
+        if (active != null) {
             target.setActive(active);
         }
         if (affiliationVerified != null) {

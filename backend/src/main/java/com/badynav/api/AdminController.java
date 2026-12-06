@@ -5,9 +5,11 @@ import com.badynav.security.JwtAuthenticationFilter.AuthenticatedPrincipal;
 import com.badynav.service.AdminManagementService;
 import com.badynav.service.QrManagementService;
 import java.util.*;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/v1/admin")
@@ -19,6 +21,13 @@ public class AdminController {
     public AdminController(AdminManagementService adminService, QrManagementService qrService) {
         this.adminService = adminService;
         this.qrService = qrService;
+    }
+
+    private static AuthenticatedPrincipal requireActor(AuthenticatedPrincipal actor) {
+        if (actor == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentication required");
+        }
+        return actor;
     }
 
     public record UpdateBuildingRequest(
@@ -34,6 +43,8 @@ public class AdminController {
             @PathVariable String id,
             @RequestBody UpdateBuildingRequest req,
             @AuthenticationPrincipal AuthenticatedPrincipal actor) {
+        AuthenticatedPrincipal principal = requireActor(actor);
+        if (req == null) throw new IllegalArgumentException("Request body is required");
         return adminService.updateBuilding(
                 id,
                 req.operationalStatus(),
@@ -41,8 +52,8 @@ public class AdminController {
                 req.latitude(),
                 req.longitude(),
                 req.photoUrl(),
-                actor.email(),
-                actor.role());
+                principal.email(),
+                principal.role());
     }
 
     public record UpdateFloorRequest(String floorPlanStatus, String floorPlanImageUrl, Boolean accessible) {
@@ -53,13 +64,15 @@ public class AdminController {
             @PathVariable String floorId,
             @RequestBody UpdateFloorRequest req,
             @AuthenticationPrincipal AuthenticatedPrincipal actor) {
+        AuthenticatedPrincipal principal = requireActor(actor);
+        if (req == null) throw new IllegalArgumentException("Request body is required");
         return adminService.updateFloor(
                 floorId,
                 req.floorPlanStatus(),
                 req.floorPlanImageUrl(),
                 req.accessible(),
-                actor.email(),
-                actor.role());
+                principal.email(),
+                principal.role());
     }
 
     public record CreatePoiRequest(
@@ -77,6 +90,8 @@ public class AdminController {
     public PoiEntity createPoi(
             @RequestBody CreatePoiRequest req,
             @AuthenticationPrincipal AuthenticatedPrincipal actor) {
+        AuthenticatedPrincipal principal = requireActor(actor);
+        if (req == null) throw new IllegalArgumentException("Request body is required");
         return adminService.createPoi(
                 req.id(),
                 req.buildingId(),
@@ -86,15 +101,16 @@ public class AdminController {
                 req.nameAr(),
                 req.entrancePointIds(),
                 Boolean.TRUE.equals(req.verifiedRoomData()),
-                actor.email(),
-                actor.role());
+                principal.email(),
+                principal.role());
     }
 
     @DeleteMapping("/pois/{poiId}")
     public Map<String, Object> deletePoi(
             @PathVariable String poiId,
             @AuthenticationPrincipal AuthenticatedPrincipal actor) {
-        adminService.deletePoi(poiId, actor.email(), actor.role());
+        AuthenticatedPrincipal principal = requireActor(actor);
+        adminService.deletePoi(poiId, principal.email(), principal.role());
         return NavigationService.map("deleted", true, "poiId", poiId);
     }
 
@@ -107,6 +123,7 @@ public class AdminController {
 
     @PostMapping("/import/validate")
     public Map<String, Object> validateImport(@RequestBody ImportDatasetRequest req) {
+        if (req == null) throw new IllegalArgumentException("Request body is required");
         return adminService.validateDatasetImport(req.buildingId(), req.nodes(), req.segments(), req.pois());
     }
 
@@ -118,7 +135,9 @@ public class AdminController {
             @PathVariable String buildingId,
             @RequestBody PublishGraphRequest req,
             @AuthenticationPrincipal AuthenticatedPrincipal actor) {
-        return adminService.publishBuildingGraph(buildingId, req.published(), actor.email(), actor.role());
+        AuthenticatedPrincipal principal = requireActor(actor);
+        if (req == null) throw new IllegalArgumentException("Request body is required");
+        return adminService.publishBuildingGraph(buildingId, req.published(), principal.email(), principal.role());
     }
 
     @GetMapping("/qr")
@@ -139,6 +158,8 @@ public class AdminController {
     public QrCheckpointEntity createQr(
             @RequestBody CreateQrRequest req,
             @AuthenticationPrincipal AuthenticatedPrincipal actor) {
+        AuthenticatedPrincipal principal = requireActor(actor);
+        if (req == null) throw new IllegalArgumentException("Request body is required");
         return qrService.createCheckpoint(
                 req.buildingId(),
                 req.floorId(),
@@ -146,8 +167,8 @@ public class AdminController {
                 req.entranceLabelAr(),
                 req.checkpointCategory(),
                 req.mapPointId(),
-                actor.email(),
-                actor.role());
+                principal.email(),
+                principal.role());
     }
 
     public record ToggleQrRequest(boolean active) {
@@ -158,7 +179,9 @@ public class AdminController {
             @PathVariable String id,
             @RequestBody ToggleQrRequest req,
             @AuthenticationPrincipal AuthenticatedPrincipal actor) {
-        return qrService.toggleActive(id, req.active(), actor.email(), actor.role());
+        AuthenticatedPrincipal principal = requireActor(actor);
+        if (req == null) throw new IllegalArgumentException("Request body is required");
+        return qrService.toggleActive(id, req.active(), principal.email(), principal.role());
     }
 
     @GetMapping("/users")
@@ -173,7 +196,7 @@ public class AdminController {
             m.put("emailVerified", u.isEmailVerified());
             m.put("affiliationVerified", u.isAffiliationVerified());
             m.put("active", u.isActive());
-            m.put("createdAt", u.getCreatedAt().toString());
+            m.put("createdAt", u.getCreatedAt() == null ? null : u.getCreatedAt().toString());
             return m;
         }).toList();
     }
@@ -187,7 +210,9 @@ public class AdminController {
             @PathVariable String id,
             @RequestBody UpdateUserRoleRequest req,
             @AuthenticationPrincipal AuthenticatedPrincipal actor) {
-        AppUserEntity updated = adminService.updateUserRole(id, req.role(), actor.email(), actor.role());
+        AuthenticatedPrincipal principal = requireActor(actor);
+        if (req == null) throw new IllegalArgumentException("Request body is required");
+        AppUserEntity updated = adminService.updateUserRole(id, req.role(), principal.email(), principal.role());
         return NavigationService.map("id", updated.getId(), "email", updated.getUniversityEmail(), "role",
                 updated.getRole());
     }
@@ -200,8 +225,10 @@ public class AdminController {
             @PathVariable String id,
             @RequestBody UpdateUserStatusRequest req,
             @AuthenticationPrincipal AuthenticatedPrincipal actor) {
+        AuthenticatedPrincipal principal = requireActor(actor);
+        if (req == null) throw new IllegalArgumentException("Request body is required");
         AppUserEntity updated = adminService.updateUserStatus(id, req.active(), req.affiliationVerified(),
-                actor.email(), actor.role());
+                principal.email(), principal.role());
         return NavigationService.map(
                 "id", updated.getId(),
                 "active", updated.isActive(),

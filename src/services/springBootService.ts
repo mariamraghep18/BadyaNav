@@ -809,6 +809,70 @@ export const springBootService = {
       }>
     >('/admin/audit-logs');
   },
+
+  async adminUpdateBuilding(
+    id: string,
+    patch: {
+      operationalStatus?: string;
+      active?: boolean;
+      latitude?: number;
+      longitude?: number;
+      photoUrl?: string | null;
+    },
+  ) {
+    cachedCampus = null;
+    return requestJson<{ id: string }>(`/admin/buildings/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    });
+  },
+
+  async adminUpdateFloor(
+    floorId: string,
+    patch: { floorPlanStatus?: string; floorPlanImageUrl?: string | null; accessible?: boolean },
+  ) {
+    cachedCampus = null;
+    return requestJson<{ id: string }>(`/admin/floors/${encodeURIComponent(floorId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    });
+  },
+
+  async adminCreatePoi(payload: {
+    id?: string;
+    buildingId: string;
+    floorId: string;
+    category: string;
+    nameEn: string;
+    nameAr: string;
+    entrancePointIds?: string[];
+    verifiedRoomData?: boolean;
+  }) {
+    cachedCampus = null;
+    return requestJson<{ id: string }>('/admin/pois', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async adminDeletePoi(poiId: string) {
+    cachedCampus = null;
+    return requestJson<{ deleted: boolean; poiId: string }>(
+      `/admin/pois/${encodeURIComponent(poiId)}`,
+      { method: 'DELETE' },
+    );
+  },
+
+  async adminPublishGraph(buildingId: string, published: boolean) {
+    cachedCampus = null;
+    return requestJson<{ id: string; published: boolean; graphStatus: string }>(
+      `/admin/graph/${encodeURIComponent(buildingId)}/publish`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ published }),
+      },
+    );
+  },
 };
 
 function mapBackendAuthSession(

@@ -17,8 +17,10 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Provisions the initial Super Admin exactly once from explicit environment variables
- * when no SUPER_ADMIN account exists yet. Never allows public admin registration.
+ * Provisions the initial Super Admin exactly once from explicit environment
+ * variables
+ * when no SUPER_ADMIN account exists yet. Never allows public admin
+ * registration.
  */
 @Component
 public class SuperAdminBootstrapRunner implements ApplicationRunner {
@@ -31,12 +33,11 @@ public class SuperAdminBootstrapRunner implements ApplicationRunner {
     private final String superAdminPassword;
 
     public SuperAdminBootstrapRunner(
-        AppUserRepository userRepository,
-        AuditLogRepository auditLogRepository,
-        PasswordEncoder passwordEncoder,
-        @Value("${badynav.auth.super-admin-email:}") String superAdminEmail,
-        @Value("${badynav.auth.super-admin-password:}") String superAdminPassword
-    ) {
+            AppUserRepository userRepository,
+            AuditLogRepository auditLogRepository,
+            PasswordEncoder passwordEncoder,
+            @Value("${badynav.auth.super-admin-email:}") String superAdminEmail,
+            @Value("${badynav.auth.super-admin-password:}") String superAdminPassword) {
         this.userRepository = userRepository;
         this.auditLogRepository = auditLogRepository;
         this.passwordEncoder = passwordEncoder;
@@ -50,7 +51,7 @@ public class SuperAdminBootstrapRunner implements ApplicationRunner {
         if (userRepository.existsByRole("SUPER_ADMIN")) {
             return;
         }
-        if (superAdminEmail.isBlank() || superAdminPassword.length() < 8) {
+        if (superAdminEmail.isBlank() || !superAdminEmail.contains("@") || superAdminPassword.length() < 8) {
             log.warn(
                 "No SUPER_ADMIN provisioned yet. Supply BADYNAV_INITIAL_SUPER_ADMIN_EMAIL and a strong BADYNAV_INITIAL_SUPER_ADMIN_PASSWORD (min 8 chars) to bootstrap initial Super Admin."
             );

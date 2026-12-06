@@ -97,26 +97,45 @@ export function AdminDashboardPage() {
         };
       });
 
-      const mappedLogs: AuditLogEntry[] = auditList.map((log) => ({
-        id: log.id,
-        timestamp: log.createdAt,
-        actorEmail: log.actorEmail,
-        actorRole: (log.actorRole?.toLowerCase() ?? 'admin') as UserRole,
-        module: (log.module as AdminModuleKey) || 'overview',
-        action: log.action,
-        targetId: log.id,
-        summaryEn: log.summaryEn,
-        summaryAr: log.summaryAr,
-        source: log.source === 'system-seed' ? 'system-seed' : 'mock-session',
-      }));
+      const mappedLogs: AuditLogEntry[] = auditList.map((log) => {
+        const lowerRole = log.actorRole?.toLowerCase() ?? 'admin';
+        const actorRole: UserRole =
+          lowerRole === 'super_admin'
+            ? 'super_admin'
+            : lowerRole === 'admin'
+              ? 'admin'
+              : lowerRole === 'user'
+                ? 'user'
+                : 'admin';
+        return {
+          id: log.id,
+          timestamp: log.createdAt,
+          actorEmail: log.actorEmail,
+          actorRole,
+          module: (log.module as AdminModuleKey) || 'overview',
+          action: log.action,
+          targetId: log.id,
+          summaryEn: log.summaryEn,
+          summaryAr: log.summaryAr,
+          source:
+            log.source === 'system-seed' ||
+            log.source === 'MIGRATION' ||
+            log.source === 'SUPER_ADMIN_BOOTSTRAP'
+              ? 'system-seed'
+              : 'mock-session',
+        };
+      });
 
       setWorkspace((prev) => ({
         ...prev,
         buildings: campusData.buildings,
+        floors: campusData.buildings.flatMap((b) => b.floors),
         pois: campusData.pois,
         segments: campusData.graph.segments,
         checkpoints: mappedQrs,
         users: mappedUsers,
+        graphPublished: campusData.graph.published,
+        mapDataVersion: campusData.graph.version,
         auditLogs: mappedLogs,
       }));
       setBackendError(null);
@@ -180,13 +199,47 @@ export function AdminDashboardPage() {
       {activeModule === 'buildings' && (
         <BuildingsModule
           buildings={workspace.buildings}
-          onUpdateStatus={(id, status) =>
-            setWorkspace(adminService.updateBuildingStatus(id, status, actorEmail))
-          }
-          onEditBuilding={(id, patch) =>
-            setWorkspace(adminService.editBuilding(id, patch, actorEmail))
-          }
-          onAddBuilding={(b) => setWorkspace(adminService.addBuilding(b, actorEmail))}
+          onUpdateStatus={(id, status) => {
+            if (appEnv.isBackendConfigured) {
+              void springBootService
+                .adminUpdateBuilding(id, { operationalStatus: status })
+                .then(() => loadBackendAdminData())
+                .catch((err: unknown) =>
+                  setBackendError(err instanceof Error ? err.message : 'Building update failed.'),
+                );
+              return;
+            }
+            setWorkspace(adminService.updateBuildingStatus(id, status, actorEmail));
+          }}
+          onEditBuilding={(id, patch) => {
+            if (appEnv.isBackendConfigured) {
+              void springBootService
+                .adminUpdateBuilding(id, {
+                  active: patch.isActive,
+                  latitude: patch.latitude ?? undefined,
+                  longitude: patch.longitude ?? undefined,
+                  photoUrl: patch.photoUrl,
+                })
+                .then(() => loadBackendAdminData())
+                .catch((err: unknown) =>
+                  setBackendError(err instanceof Error ? err.message : 'Building edit failed.'),
+                );
+              return;
+            }
+            setWorkspace(adminService.editBuilding(id, patch, actorEmail));
+          }}
+          onAddBuilding={(b) => {
+            if (appEnv.isBackendConfigured) {
+              setBackendError(
+                pickText({
+                  en: 'Official campus buildings are managed via database migrations.',
+                  ar: 'تُدار مباني الحرم الرسمية عبر ترحيلات قاعدة البيانات.',
+                }),
+              );
+              return;
+            }
+            setWorkspace(adminService.addBuilding(b, actorEmail));
+          }}
         />
       )}
 
@@ -194,12 +247,35 @@ export function AdminDashboardPage() {
         <FloorsModule
           buildings={workspace.buildings}
           floors={workspace.floors}
-          onToggleAccessibility={(floorId) =>
-            setWorkspace(adminService.toggleFloorAccessibility(floorId, actorEmail))
-          }
-          onUpdateFloorPlan={(floorId, dataUrl) =>
-            setWorkspace(adminService.updateFloorPlanAsset(floorId, dataUrl, actorEmail))
-          }
+          onToggleAccessibility={(floorId) => {
+            if (appEnv.isBackendConfigured) {
+              const target = workspace.floors.find((f) => f.id === floorId);
+              if (!target) return;
+              void springBootService
+                .adminUpdateFloor(floorId, { accessible: !target.isAccessible })
+                .then(() => loadBackendAdminData())
+                .catch((err: unknown) =>
+                  setBackendError(err instanceof Error ? err.message : 'Floor update failed.'),
+                );
+              return;
+            }
+            setWorkspace(adminService.toggleFloorAccessibility(floorId, actorEmail));
+          }}
+          onUpdateFloorPlan={(floorId, dataUrl) => {
+            if (appEnv.isBackendConfigured) {
+              void springBootService
+                .adminUpdateFloor(floorId, {
+                  floorPlanStatus: 'schematic-only',
+                  floorPlanImageUrl: dataUrl,
+                })
+                .then(() => loadBackendAdminData())
+                .catch((err: unknown) =>
+                  setBackendError(err instanceof Error ? err.message : 'Floor plan update failed.'),
+                );
+              return;
+            }
+            setWorkspace(adminService.updateFloorPlanAsset(floorId, dataUrl, actorEmail));
+          }}
         />
       )}
 
@@ -207,16 +283,57 @@ export function AdminDashboardPage() {
         <PoisModule
           buildings={workspace.buildings}
           pois={workspace.pois}
-          onAddPoi={(poi) => setWorkspace(adminService.addPoi(poi, actorEmail))}
-          onEditPoi={(poiId, patch) =>
-            setWorkspace(adminService.editPoi(poiId, patch, actorEmail))
-          }
-          onRemovePoi={(poiId) =>
-            setWorkspace(adminService.removePoi(poiId, actorEmail))
-          }
-          onToggleAvailability={(poiId) =>
-            setWorkspace(adminService.togglePoiAvailability(poiId, actorEmail))
-          }
+          onAddPoi={(poi) => {
+            if (appEnv.isBackendConfigured) {
+              void springBootService
+                .adminCreatePoi({
+                  id: poi.id,
+                  buildingId: poi.buildingId,
+                  floorId: poi.floorId ?? `${poi.buildingId}-ground`,
+                  category: poi.category,
+                  nameEn: poi.name.en,
+                  nameAr: poi.name.ar,
+                  entrancePointIds: poi.linkedMapPointId ? [poi.linkedMapPointId] : [],
+                  verifiedRoomData: poi.isVerifiedRoomData,
+                })
+                .then(() => loadBackendAdminData())
+                .catch((err: unknown) =>
+                  setBackendError(err instanceof Error ? err.message : 'Failed to create POI.'),
+                );
+              return;
+            }
+            setWorkspace(adminService.addPoi(poi, actorEmail));
+          }}
+          onEditPoi={(poiId, patch) => {
+            if (appEnv.isBackendConfigured) {
+              setBackendError(
+                pickText({
+                  en: 'To modify a backend POI, remove and recreate it with verified entrance points.',
+                  ar: 'لتعديل نقطة اهتمام في الخادم، احذفها وأعد إنشاءها بنقاط الدخول المعتمدة.',
+                }),
+              );
+              return;
+            }
+            setWorkspace(adminService.editPoi(poiId, patch, actorEmail));
+          }}
+          onRemovePoi={(poiId) => {
+            if (appEnv.isBackendConfigured) {
+              void springBootService
+                .adminDeletePoi(poiId)
+                .then(() => loadBackendAdminData())
+                .catch((err: unknown) =>
+                  setBackendError(err instanceof Error ? err.message : 'Failed to delete POI.'),
+                );
+              return;
+            }
+            setWorkspace(adminService.removePoi(poiId, actorEmail));
+          }}
+          onToggleAvailability={(poiId) => {
+            if (appEnv.isBackendConfigured) {
+              return;
+            }
+            setWorkspace(adminService.togglePoiAvailability(poiId, actorEmail));
+          }}
         />
       )}
 
@@ -224,10 +341,33 @@ export function AdminDashboardPage() {
         <RoutesModule
           segments={workspace.segments}
           graphPublished={workspace.graphPublished}
-          onToggleSegment={(segId) =>
-            setWorkspace(adminService.toggleSegmentAvailability(segId, actorEmail))
-          }
+          onToggleSegment={(segId) => {
+            if (appEnv.isBackendConfigured) {
+              return;
+            }
+            setWorkspace(adminService.toggleSegmentAvailability(segId, actorEmail));
+          }}
           onPublishAction={(publish) => {
+            if (appEnv.isBackendConfigured) {
+              void springBootService
+                .adminPublishGraph('computing-data-science', publish)
+                .then(() => loadBackendAdminData())
+                .catch((err: unknown) =>
+                  setBackendError(
+                    err instanceof Error ? err.message : 'Graph publication check blocked.',
+                  ),
+                );
+              return {
+                isValid: false,
+                nodeCount: validNodeIds?.length ?? workspace.segments.length,
+                activeEdgeCount: workspace.segments.filter((s) => s.isAvailable).length,
+                disconnectedNodeIds: [],
+                invalidWeightEdgeIds: [],
+                errors: [
+                  'Provisional CDS graph publication is validated and enforced by Spring Boot.',
+                ],
+              };
+            }
             const res = adminService.setGraphPublished(publish, actorEmail);
             setWorkspace(res.state);
             return res.validation;
@@ -279,7 +419,13 @@ export function AdminDashboardPage() {
       {activeModule === 'monitoring' && (
         <MonitoringModule
           workspace={workspace}
-          onResetWorkspace={() => setWorkspace(adminService.resetWorkspace())}
+          onResetWorkspace={() => {
+            if (appEnv.isBackendConfigured) {
+              void loadBackendAdminData();
+              return;
+            }
+            setWorkspace(adminService.resetWorkspace());
+          }}
         />
       )}
 
