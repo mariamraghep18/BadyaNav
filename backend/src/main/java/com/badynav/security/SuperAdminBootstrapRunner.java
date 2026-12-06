@@ -5,6 +5,7 @@ import com.badynav.domain.AuditLogEntity;
 import com.badynav.repository.AppUserRepository;
 import com.badynav.repository.AuditLogRepository;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -56,8 +57,10 @@ public class SuperAdminBootstrapRunner implements ApplicationRunner {
             return;
         }
 
-        AppUserEntity admin = userRepository.findByUniversityEmailIgnoreCase(superAdminEmail)
-            .orElseGet(AppUserEntity::new);
+        AppUserEntity admin = Objects.requireNonNull(
+            userRepository.findByUniversityEmailIgnoreCase(superAdminEmail)
+                .orElseGet(AppUserEntity::new)
+        );
         if (admin.getId() == null) {
             admin.setId("usr-" + UUID.randomUUID());
         }
