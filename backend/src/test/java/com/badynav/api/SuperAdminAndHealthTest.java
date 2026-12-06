@@ -21,6 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.DefaultApplicationArguments;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.lang.NonNull;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
@@ -35,6 +36,17 @@ class SuperAdminAndHealthTest {
     NavigationService navigationService;
 
     private static final PasswordEncoder ENCODER = new BCryptPasswordEncoder();
+
+    // Mockito any(Class) returns null at stub/verify time; isolate @NonNull bridge for CrudRepository.save(@NonNull).
+    @SuppressWarnings("null")
+    private static @NonNull AppUserEntity anyAppUser() {
+        return any(AppUserEntity.class);
+    }
+
+    @SuppressWarnings("null")
+    private static @NonNull AuditLogEntity anyAuditLog() {
+        return any(AuditLogEntity.class);
+    }
 
     @Test
     void healthLiveAndReadyRespondCleanly() throws Exception {
@@ -76,7 +88,7 @@ class SuperAdminAndHealthTest {
         when(userRepo.existsByRole("SUPER_ADMIN")).thenReturn(true);
         new SuperAdminBootstrapRunner(userRepo, auditRepo, ENCODER, "sa@badya.edu.eg", "StrongPass1!")
                 .run(new DefaultApplicationArguments());
-        verify(userRepo, never()).save(any());
+        verify(userRepo, never()).save(anyAppUser());
 
         when(userRepo.existsByRole("SUPER_ADMIN")).thenReturn(false);
         new SuperAdminBootstrapRunner(userRepo, auditRepo, ENCODER, "", "")
@@ -85,8 +97,8 @@ class SuperAdminAndHealthTest {
                 .run(new DefaultApplicationArguments());
         new SuperAdminBootstrapRunner(userRepo, auditRepo, ENCODER, "sa@badya.edu.eg", "short")
                 .run(new DefaultApplicationArguments());
-        verify(userRepo, never()).save(any());
-        verify(auditRepo, never()).save(any());
+        verify(userRepo, never()).save(anyAppUser());
+        verify(auditRepo, never()).save(anyAuditLog());
     }
 
     @Test
@@ -96,9 +108,9 @@ class SuperAdminAndHealthTest {
 
         when(userRepo.existsByRole("SUPER_ADMIN")).thenReturn(false).thenReturn(true);
         when(userRepo.findByUniversityEmailIgnoreCase("sa@badya.edu.eg")).thenReturn(Optional.empty());
-        when(userRepo.save(any(AppUserEntity.class)))
+        when(userRepo.save(anyAppUser()))
                 .thenAnswer(inv -> inv.getArgument(0));
-        when(auditRepo.save(any(AuditLogEntity.class)))
+        when(auditRepo.save(anyAuditLog()))
                 .thenAnswer(inv -> inv.getArgument(0));
 
         SuperAdminBootstrapRunner runner = new SuperAdminBootstrapRunner(
@@ -106,8 +118,8 @@ class SuperAdminAndHealthTest {
         runner.run(new DefaultApplicationArguments());
         runner.run(new DefaultApplicationArguments());
 
-        verify(userRepo, times(1)).save(any(AppUserEntity.class));
-        verify(auditRepo, times(1)).save(any(AuditLogEntity.class));
+        verify(userRepo, times(1)).save(anyAppUser());
+        verify(auditRepo, times(1)).save(anyAuditLog());
 
         when(userRepo.existsByRole("SUPER_ADMIN")).thenThrow(new RuntimeException("DB unavailable"));
         assertThatThrownBy(() -> runner.run(new DefaultApplicationArguments()))
