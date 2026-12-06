@@ -11,9 +11,9 @@ export const appEnv = {
   isBackendConfigured: rawApiBase.length > 0,
   allowedEmailDomains: rawAllowedDomains
     ? rawAllowedDomains
-        .split(',')
-        .map((d: string) => d.trim().toLowerCase())
-        .filter(Boolean)
+      .split(',')
+      .map((d: string) => d.trim().toLowerCase())
+      .filter(Boolean)
     : [],
   enablePrototypeGraphDemo: import.meta.env.VITE_ENABLE_PROTOTYPE_GRAPH !== 'false',
   isTestRuntime: import.meta.env.MODE === 'test',

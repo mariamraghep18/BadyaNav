@@ -42,7 +42,7 @@ public class QrManagementService {
         if (rawToken == null || rawToken.trim().length() < 6) {
             throw new IllegalArgumentException("QR token is empty or malformed");
         }
-        String normalized = rawToken.trim();
+        String normalized = Objects.requireNonNull(rawToken.trim());
         QrCheckpointEntity cp = qrRepository.findByQrTokenIgnoreCase(normalized)
             .or(() -> qrRepository.findById(normalized))
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "UNKNOWN_CHECKPOINT"));
@@ -54,10 +54,16 @@ public class QrManagementService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "INACTIVE_CHECKPOINT");
         }
 
-        boolean nodeExists = cp.getMapPointId() != null
-            && pointRepository.findById(cp.getMapPointId()).map(MapPointEntity::isAvailable).orElse(false);
+        String mapPointId = cp.getMapPointId();
+        boolean nodeExists = mapPointId != null
+            && pointRepository.findById(Objects.requireNonNull(mapPointId))
+                .map(pt -> Objects.requireNonNull(pt).isAvailable())
+                .orElse(false);
 
-        CampusBuildingEntity building = buildingRepository.findById(cp.getBuildingId()).orElse(null);
+        String buildingId = cp.getBuildingId();
+        CampusBuildingEntity building = buildingId == null
+            ? null
+            : buildingRepository.findById(Objects.requireNonNull(buildingId)).orElse(null);
         boolean routingSupported = nodeExists
             && building != null
             && !"pending_data".equals(building.getNavigationStatus());
@@ -97,19 +103,22 @@ public class QrManagementService {
         String actorEmail,
         String actorRole
     ) {
-        CampusBuildingEntity building = buildingRepository.findById(buildingId)
-            .orElseThrow(() -> new IllegalArgumentException("Unknown buildingId: " + buildingId));
-        CampusFloorEntity floor = floorRepository.findById(floorId)
+        String safeBuildingId = Objects.requireNonNull(buildingId, "Building id is required");
+        String safeFloorId = Objects.requireNonNull(floorId, "Floor id is required");
+        CampusBuildingEntity building = buildingRepository.findById(safeBuildingId)
+            .orElseThrow(() -> new IllegalArgumentException("Unknown buildingId: " + safeBuildingId));
+        CampusFloorEntity floor = floorRepository.findById(safeFloorId)
             .filter(f -> f.getBuildingId().equals(building.getId()))
-            .orElseThrow(() -> new IllegalArgumentException("Floor does not belong to building: " + floorId));
+            .orElseThrow(() -> new IllegalArgumentException("Floor does not belong to building: " + safeFloorId));
 
         if (mapPointId == null || mapPointId.isBlank()) {
             throw new IllegalArgumentException(
                 "A verified/existing campus mapPointId is required; unmapped physical QR checkpoints cannot be created."
             );
         }
-        MapPointEntity point = pointRepository.findById(mapPointId.trim())
-            .orElseThrow(() -> new IllegalArgumentException("MapPoint does not exist: " + mapPointId));
+        String safeMapPointId = Objects.requireNonNull(mapPointId.trim());
+        MapPointEntity point = pointRepository.findById(safeMapPointId)
+            .orElseThrow(() -> new IllegalArgumentException("MapPoint does not exist: " + safeMapPointId));
         if (!point.getBuildingId().equals(buildingId)) {
             throw new IllegalArgumentException("MapPoint belongs to a different building");
         }
@@ -146,7 +155,8 @@ public class QrManagementService {
 
     @Transactional
     public QrCheckpointEntity toggleActive(String id, boolean active, String actorEmail, String actorRole) {
-        QrCheckpointEntity cp = qrRepository.findById(id)
+        String safeId = Objects.requireNonNull(id, "QR checkpoint id is required");
+        QrCheckpointEntity cp = qrRepository.findById(safeId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "QR checkpoint not found"));
         cp.setActive(active);
         cp.setUpdatedAt(Instant.now());
