@@ -6,7 +6,7 @@
 ## Initial Repository State
 - Clean working tree at commit `dd9bf1d` (`[ahead 1]` on `feat/phase2-springboot-pwa`), tracking `origin/feat/phase2-springboot-pwa`.
 - Local tools: Java `21.0.13.1`, Maven `3.9.9`, PostgreSQL `16.8`, Node `24.19.0`, Vercel CLI `61.0.0`.
-- Unavailable locally: `docker` CLI, `gh` CLI, and cloud Easy Deploy / Neon / Render / Brevo dashboard credentials.
+- Unavailable locally: `docker` CLI, `gh` CLI, and cloud EthioDeploy / Neon / Vercel production secret dashboards.
 
 ## Summary of Repairs Completed
 1. **Liveness & Readiness Separation ([NavigationController.java](file:///c:/Users/Admin/OneDrive/Desktop/BadyaNav/backend/src/main/java/com/badynav/api/NavigationController.java), [NavigationService.java](file:///c:/Users/Admin/OneDrive/Desktop/BadyaNav/backend/src/main/java/com/badynav/api/NavigationService.java), [SecurityConfig.java](file:///c:/Users/Admin/OneDrive/Desktop/BadyaNav/backend/src/main/java/com/badynav/security/SecurityConfig.java)):** Added `GET /api/v1/health/live` (zero DB queries) and `GET /api/v1/health/ready` (bounded `SELECT 1` returning `503` when DB is unavailable), while preserving `GET /api/v1/health`.

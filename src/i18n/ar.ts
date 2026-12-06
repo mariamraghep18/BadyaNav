@@ -182,7 +182,7 @@ export const ar = {
     verificationAffiliationPending: 'التحقق من الانتساب الجامعي معلق',
     verificationGuestNotice: 'دخول زائر (تصفح وملاحة فقط)',
     floorsBadge: '٣ طوابق',
-    coordinatesPendingBadge: 'بانتظار الإحداثيات والمخططات',
+    coordinatesPendingBadge: 'بيانات الملاحة الداخلية قيد الاستكمال',
     recentTitle: 'الوجهات المختارة مؤخراً',
     recentEmpty: 'ستظهر الوجهات التي تختارها مؤخراً هنا.',
     quickActionsTitle: 'وصول سريع',

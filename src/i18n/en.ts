@@ -181,7 +181,7 @@ export const en = {
     verificationAffiliationPending: 'Affiliation Verification Pending',
     verificationGuestNotice: 'Guest Access (Read-Only Navigation)',
     floorsBadge: '3 Floors',
-    coordinatesPendingBadge: 'Survey & floor plans pending',
+    coordinatesPendingBadge: 'Indoor navigation data is being prepared',
     recentTitle: 'Recently Selected Destinations',
     recentEmpty: 'Your recently selected destinations will appear here.',
     quickActionsTitle: 'Quick Navigation Access',
