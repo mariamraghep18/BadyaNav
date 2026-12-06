@@ -2,80 +2,68 @@
 
 ## 1. Live URLs & Deployment Status
 
-- **Frontend Preview Live URL (Phase 2 Build — UI, Dark Mode, Accessibility, QR Signage, PWA):**  
-  `https://badynav-q0jeeg49b-mariamraghep18s-projects.vercel.app` (`dpl_ARzL1XBpF1dCX8vDzA2AqfX8Y4yj`, `READY`, Vercel Preview with Vercel Authentication enabled for preview access)
-- **Existing Production Frontend URL (Preserved Untouched):**  
-  `https://badynav.vercel.app` (`HTTP 200 OK`, continues serving the prior production release undisturbed)
-- **Backend Live URL (Spring Boot 3.5.16 / Java 21):**  
-  **Not deployed yet** — blocked by missing Render account authorization (`render` CLI / Render account credentials are not present on this workstation). Ready for 1-click Docker Blueprint deployment via `render.yaml` and `backend/Dockerfile`.
-- **Database Provider & Status (Neon PostgreSQL):**  
-  **Not provisioned yet** — blocked by missing Neon account authorization (`neonctl` / Neon account credentials are not present on this workstation). Migrations `V1__initial_schema.sql`, `V2__seed_campus_and_cds.sql`, and `V3__share_revoke_security.sql` are verified against real local PostgreSQL `16.8`.
+- **Public Vercel Production URL (Preserved Phase 1 — Untouched, Public `HTTP 200 OK` without Vercel login):**  
+  `https://badynav.vercel.app`
+- **Vercel HTTPS Preview URL (Phase 2 Build — UI, Dark Mode, Accessibility, QR Signage, PWA):**  
+  `https://badynav-q0jeeg49b-mariamraghep18s-projects.vercel.app` (`dpl_ARzL1XBpF1dCX8vDzA2AqfX8Y4yj`, `READY`, Vercel Deployment Protection currently requires Vercel login for preview URLs; public production promotion on `https://badynav.vercel.app` intentionally waits until Render + Neon + `VITE_API_BASE_URL` are live)
+- **Render Backend URL (Spring Boot 3.5.16 / Java 21):**  
+  **Not deployed yet** — blocked by missing Render account authorization (`render` CLI / Render account credentials are not configured on this workstation). Ready for $0 free-tier Docker Blueprint deploy via `render.yaml` and `backend/Dockerfile`.
+- **Backend Health URL:**  
+  `<RENDER_URL>/api/v1/health` (pending Render deployment)
+- **Neon PostgreSQL Status ($0 Free Tier, non-expiring, no card):**  
+  **Not provisioned yet** — blocked by missing Neon account authorization. Schema & Flyway migrations (`V1__initial_schema.sql`, `V2__seed_campus_and_cds.sql`, `V3__share_revoke_security.sql`) are verified locally against PostgreSQL `16.8`.
 
 ---
 
-## 2. Actual Build & Test Results
+## 2. Actual Frontend / API / Database Connection Status
 
-- **Frontend Typecheck (`npm run typecheck`):** PASS (`0` errors)
-- **Frontend ESLint (`npm run lint`):** PASS (`0` errors, `0` warnings)
-- **Frontend Vitest (`npm test`):** PASS (`5` files, `31/31` tests)
-- **Frontend Vercel Remote Build (`vercel deploy --yes`):** PASS (`tsc -b && vite build`, `READY` in `57s`)
-- **Backend Maven Suite (`mvn -B test -Dspring.profiles.active=postgres` against PostgreSQL 16.8):** PASS (`10/10` tests, `0` failures, `BUILD SUCCESS`)
-- **Spring Boot JAR Package (`mvn -B package -DskipTests`):** PASS (`backend/target/badynav-api-2.0.0.jar`)
-- **Local Full-Stack Live E2E (`badynav-api-2.0.0.jar` + PostgreSQL 16.8 + TCP SMTP + Chrome CDP):** PASS (`LIVE_E2E_PASS`; guest mode, 9-entry directory, OTP signup/admin login, `qrcode` PNG -> `jsQR` decode -> `/qr/resolve`, backend outage error display, restart persistence, `leakedApiUrls: []` in SW `CacheStorage`)
+- **Live Cloud Connection:** Not connected yet (Vercel `No Environment Variables found`; `VITE_API_BASE_URL` intentionally left unset until Render backend URL is live).
+- **Verified Local Full-Stack Integration (`LIVE_E2E_PASS`):** Verified `badynav-api-2.0.0.jar` + PostgreSQL `16.8` + Vite bundle + Headless Chrome CDP end-to-end across Guest access, OTP signup/admin login, 9-entry directory, `CS127` route calculation, QR encode/decode/resolve, server restart persistence, and PWA Service Worker cache isolation.
 
 ---
 
-## 3. Live HTTPS Smoke-Test Results
+## 3. Email / OTP Delivery Status (Brevo Free HTTPS API)
 
-- `GET https://badynav.vercel.app/` -> `HTTP 200 OK`
-- `GET https://badynav-q0jeeg49b-mariamraghep18s-projects.vercel.app/manifest.webmanifest` (via authenticated `vercel curl`) -> `HTTP/1.1 200 OK`, `Content-Type: application/manifest+json; charset=utf-8`, `Content-Length: 1012`
-- **Public API / Full-Stack Live URL Smoke Tests:** **Pending external Render + Neon provisioning** (cannot execute until backend API URL goes live and `VITE_API_BASE_URL` is configured on Vercel).
-
----
-
-## 4. Environment Variables Configured / Required (Names Only)
-
-- **Vercel (Currently configured):** None (`No Environment Variables found for mariamraghep18s-projects/badynav` — intentional until Render backend URL is live).
-- **Vercel (Required once Render URL is live):**
-  - `VITE_API_BASE_URL`
-  - `VITE_ALLOWED_EMAIL_DOMAINS` (optional)
-  - `VITE_ENABLE_PROTOTYPE_GRAPH`
-- **Render Web Service (`render.yaml` / `backend/.env.example`):**
-  - `PORT`
-  - `SPRING_DATASOURCE_URL`
-  - `SPRING_DATASOURCE_USERNAME`
-  - `SPRING_DATASOURCE_PASSWORD`
-  - `BADYNAV_ALLOWED_ORIGINS`
-  - `BADYNAV_JWT_SECRET`
-  - `BADYNAV_REQUIRE_SECRET`
-  - `BADYNAV_ALLOWED_EMAIL_DOMAINS`
-  - `BADYNAV_INITIAL_SUPER_ADMIN_EMAIL`
-  - `BADYNAV_INITIAL_SUPER_ADMIN_PASSWORD`
-  - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `MAIL_FROM`
+- **Render Free Constraint Addressed:** Render Free blocks outbound SMTP ports `25`, `465`, and `587`.
+- **Implementation Added ([OtpMailService.java](file:///c:/Users/Admin/OneDrive/Desktop/BadyaNav/backend/src/main/java/com/badynav/service/OtpMailService.java)):** Added transactional email delivery over **HTTPS (`POST https://api.brevo.com/v3/smtp/email`)** using `BREVO_API_KEY`, `MAIL_FROM`, and `MAIL_SENDER_NAME` (keeping SMTP fallback for local/custom environments). Preserves 6-digit single-use SHA-256 OTP hashing, 10-minute TTL, 5-attempt lockout, rate limits, and anti-enumeration.
+- **Live Cloud Email Test Status:** **Pending Render deployment + your Brevo Free API key & verified sender email.** Until `BREVO_API_KEY` (or `SMTP_HOST`) is set, `/api/v1/auth/otp/request` honestly returns `503 SERVICE_UNAVAILABLE`.
 
 ---
 
-## 5. Remaining Limitations
+## 4. CDS Data Validation & Publishing Status
 
-1. **Backend & PostgreSQL Cloud Hosting:** Render Web Service and Neon PostgreSQL require your external account authorization to provision and supply secrets (`SPRING_DATASOURCE_*`, `BADYNAV_JWT_SECRET`, `BADYNAV_INITIAL_SUPER_ADMIN_*`, `SMTP_*`).
-2. **Email OTP Delivery:** Functional with SMTP configured; until `SMTP_*` is supplied on Render, `/api/v1/auth/otp/request` returns `503 SERVICE_UNAVAILABLE` honestly.
-3. **Physical Campus Data:** Only CDS has provisional prototype graph data (`published = false`, `graph_status = 'prototype-simulation'`). The other 5 academic buildings and `Master Cafeteria`, `Bayt`, `Gym` remain marked pending survey.
-4. **Physical Android Hardware:** Verified in Chrome DevTools; on-device Android Chrome PWA install & hardware camera QR scan over HTTPS remain pending an actual Android phone.
-5. **BLE Positioning:** Architecture stub (`Hardware Not Installed`) awaits future physical beacons.
+- **Preserved CDS Dataset:** `82` nodes, `89` edges, `48` POIs, `49` POI entrances (`CS127` has `2` doors), `6` provisional QR checkpoints, and `3` WebP floor plans (`ground`, `first`, `second`).
+- **Publishing Decision:** Kept `published = false` and `graph_status = 'prototype-simulation'` (`cds-v1-draft`) because `V2__seed_campus_and_cds.sql` records that edge weights currently use assumed scaling (`55m building width`, `8m stairs`, `4m elevator`) rather than surveyed physical measurements. All other 8 directory entries (`Admission`, `Medicine & PT`, `Dentistry`, `Business & Fine Arts`, `Engineering`, `Master Cafeteria`, `Bayt`, `Gym`) remain clearly labeled navigation-data-pending.
 
 ---
 
-## 6. Exact Files Changed & Added (On `feat/phase2-springboot-pwa`)
+## 5. Build & Test Results
 
-- **Modified:** `.gitignore`, `index.html`, `src/main.tsx`, `src/vite-env.d.ts`, `src/styles/index.css`, `src/styles/tokens.css`, `src/config/buildings.ts`, `src/config/constants.ts`, `src/config/env.ts`, `src/context/AppSessionContext.tsx`, `src/i18n/ar.ts`, `src/i18n/en.ts`, `src/layouts/AdminLayout.tsx`, `src/layouts/AppMobileShell.tsx`, `src/layouts/OnboardingLayout.tsx`, `src/components/ui/index.ts`, `src/mocks/mockAuth.ts`, `src/pages/AdminDashboardPage.tsx`, `src/pages/AdminLoginPage.tsx`, `src/pages/HomePage.tsx`, `src/pages/LoginPage.tsx`, `src/pages/NavigationPage.tsx`, `src/pages/QrScanPage.tsx`, `src/pages/RouteConfigPage.tsx`, `src/pages/SearchPage.tsx`, `src/pages/SettingsPage.tsx`, `src/pages/SharedLocationPage.tsx`, `src/pages/WelcomePage.tsx`, `src/features/admin/QrModule.tsx`, `src/features/admin/UsersModule.tsx`, `src/features/navigation/DirectionArrowView.tsx`, `src/features/navigation/IndoorFloorMap2D.tsx`, `src/features/navigation/LiveShareModal.tsx`, `src/features/navigation/StepByStepView.tsx`, `src/services/authService.ts`, `src/services/campusService.ts`, `src/services/index.ts`, `src/services/qrService.ts`, `src/services/routingService.ts`, `src/types/auth.ts`, `src/types/campus.ts`, `src/types/javaGraph.ts`, `src/types/navigation.ts`, `src/types/qr.ts`, `src/types/share.ts`, `src/test/appFlow.test.tsx`, `src/test/componentsAndHooks.test.tsx`, `src/test/services.test.ts`, `src/test/setup.ts`, `docs/API_INTEGRATION_CONTRACT.md`, `docs/IMPLEMENTATION_LOG.md`, `docs/SECURITY_AND_PRIVACY.md`, `docs/TESTING_STRATEGY.md`
-- **Added:** `backend/` (Spring Boot 3.5.16 app, Flyway `V1`–`V3`, rollbacks `R1`–`R3`, `Dockerfile`, JUnit tests), `render.yaml`, `.env.example`, `.github/workflows/ci.yml`, `public/manifest.webmanifest`, `public/sw.js`, `public/icons/badya-icon-192.png`, `public/icons/badya-icon-512.png`, `src/components/ui/ThemeToggle.tsx`, `src/features/positioning/locationProviders.ts`, `src/features/qr/QrSignageTemplate.tsx`, `src/services/springBootService.ts`, `src/utils/pwa.ts`, `PROJECT_PROGRESS.md`, `START_BADYNAV.bat`, `docs/ADMIN_PROVISIONING.md`, `docs/DATABASE_SCHEMA_AND_MIGRATION_PLAN.md`, `docs/PWA_ANDROID_DELIVERY.md`, `docs/PHASE2_PRODUCTION_READINESS_REPORT.md`, `docs/BACKEND_VERIFICATION_AND_SECURITY_AUDIT_REPORT.md`, `docs/FINAL_LIVE_DEPLOYMENT_REPORT.md`
+- **Backend (`mvn -B test -Dspring.profiles.active=postgres` on PostgreSQL `16.8` after Brevo HTTPS update):** PASS (`10/10` tests, `0` failures, `BUILD SUCCESS`; `57` Java 21 classes compiled cleanly).
+- **Frontend (`npm run typecheck`, `lint`, `test`):** PASS (`0` TS errors, `0` ESLint errors/warnings, `31/31` Vitest tests across `5` files).
+- **Vercel Remote Build (`vercel deploy --yes`):** PASS (`READY`).
 
 ---
 
-## 7. Git Branch, Commit & Team Testing Readiness
+## 6. Environment Variable Names Required ($0 Free Stack — Never Put Values in Git)
 
-- **Branch:** `feat/phase2-springboot-pwa` (pushed to `origin`; `backup-main-phase1-stable` & `main` preserved untouched)
-- **Code Commit:** `4a448fc` (plus this final report commit)
-- **Can the team start live full-stack testing immediately?**
-  - **Frontend UI / PWA Preview Testing:** **YES** — via `https://badynav-q0jeeg49b-mariamraghep18s-projects.vercel.app` (requires Vercel account login for protected preview) or existing `https://badynav.vercel.app`.
-  - **Full-Stack Spring Boot + PostgreSQL Live Public Testing:** **NO — awaits your one-time Render + Neon provisioning + setting `VITE_API_BASE_URL` on Vercel.** Once those 3 cloud steps are connected, full-stack live testing can begin immediately.
+- **Neon PostgreSQL -> Render Web Service (`render.yaml`):** `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`
+- **Render Security & Auth:** `PORT` (`8080`), `BADYNAV_JWT_SECRET`, `BADYNAV_REQUIRE_SECRET` (`true`), `BADYNAV_ALLOWED_ORIGINS` (`https://badynav.vercel.app`), `BADYNAV_ALLOWED_EMAIL_DOMAINS`, `BADYNAV_INITIAL_SUPER_ADMIN_EMAIL`, `BADYNAV_INITIAL_SUPER_ADMIN_PASSWORD`
+- **Brevo HTTPS Email (`$0` Free Tier — 300 emails/day, no card):** `BREVO_API_KEY`, `MAIL_FROM`, `MAIL_SENDER_NAME`
+- **Vercel Hobby (`$0` Free Tier):** `VITE_API_BASE_URL` (`https://<your-render-service>.onrender.com/api/v1`), `VITE_ENABLE_PROTOTYPE_GRAPH` (`true`), optional `VITE_ALLOWED_EMAIL_DOMAINS`
+
+---
+
+## 7. Exact External Actions Still Required From You
+
+1. **Neon (Free, no card):** Create a project in [Neon Console](https://console.neon.tech) and copy the PostgreSQL connection string/credentials.
+2. **Brevo (Free, no card — 300/day):** Create a Brevo account, verify your sender email (`MAIL_FROM`), and generate an API v3 key (`BREVO_API_KEY`).
+3. **Render (Free, no card):** Create a New Blueprint / Web Service from `mariamraghep18/BadyaNav` (branch `feat/phase2-springboot-pwa`, using `render.yaml`) and paste the Neon, Brevo, JWT, and initial Super Admin env vars into the Render dashboard -> wait for `<RENDER_URL>/api/v1/health` to return `"status":"UP"`.
+4. **Vercel (Free Hobby):** In `mariamraghep18s-projects/badynav` -> Settings -> Environment Variables, add `VITE_API_BASE_URL=https://<your-render-service>.onrender.com/api/v1` for Production, then run `vercel deploy --prod` so `https://badynav.vercel.app` serves the full-stack Phase 2 release publicly without Vercel login.
+
+---
+
+## 8. Git Branch & Latest Commit
+
+- **Branch:** `feat/phase2-springboot-pwa` (`backup-main-phase1-stable` & `main` preserved untouched)
+- **Prior Commit:** `640979d` (updated with Brevo HTTPS integration & final deployment report in this commit)
