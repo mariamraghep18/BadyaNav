@@ -25,12 +25,11 @@ public class NavigationController {
     private final Path floorPlansDir;
 
     public NavigationController(
-        NavigationService service,
-        CampusBuildingRepository buildingRepo,
-        CampusFloorRepository floorRepo,
-        OtpMailService mailService,
-        @Value("${badynav.floor-plans-dir:floor-plans}") String floorPlansFolder
-    ) {
+            NavigationService service,
+            CampusBuildingRepository buildingRepo,
+            CampusFloorRepository floorRepo,
+            OtpMailService mailService,
+            @Value("${badynav.floor-plans-dir:floor-plans}") String floorPlansFolder) {
         this.service = service;
         this.buildingRepo = buildingRepo;
         this.floorRepo = floorRepo;
@@ -52,21 +51,21 @@ public class NavigationController {
 
     @GetMapping("/campus/buildings/{id}/floors")
     public List<Map<String, Object>> floors(@PathVariable String id) {
-        if (!buildingRepo.existsById(id)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown building: " + id);
+        String buildingId = Objects.requireNonNull(id, "Building id is required");
+        if (!buildingRepo.existsById(buildingId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown building: " + buildingId);
         }
-        return floorRepo.findByBuildingIdOrderByLevelIndexAsc(id).stream()
-            .map(f -> NavigationService.map(
-                "id", f.getId(),
-                "level", f.getLevelIndex(),
-                "levelCode", f.getLevelCode(),
-                "name", f.getNameEn(),
-                "nameAr", f.getNameAr(),
-                "floorPlanStatus", f.getFloorPlanStatus(),
-                "floorPlanImage", f.getFloorPlanImageUrl(),
-                "isAccessible", f.isAccessible()
-            ))
-            .toList();
+        return floorRepo.findByBuildingIdOrderByLevelIndexAsc(buildingId).stream()
+                .map(f -> NavigationService.map(
+                        "id", f.getId(),
+                        "level", f.getLevelIndex(),
+                        "levelCode", f.getLevelCode(),
+                        "name", f.getNameEn(),
+                        "nameAr", f.getNameAr(),
+                        "floorPlanStatus", f.getFloorPlanStatus(),
+                        "floorPlanImage", f.getFloorPlanImageUrl(),
+                        "isAccessible", f.isAccessible()))
+                .toList();
     }
 
     @GetMapping("/campus/pois")
@@ -89,24 +88,28 @@ public class NavigationController {
         if (!Set.of("ground", "first", "second").contains(floor)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown floor");
         }
+        MediaType webpType = Objects.requireNonNull(MediaType.parseMediaType("image/webp"));
         Resource cp = new ClassPathResource("floor-plans/" + floor + ".webp");
         if (cp.exists()) {
             return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType("image/webp"))
-                .body(cp);
+                    .contentType(webpType)
+                    .body(cp);
         }
-        Resource fs = new FileSystemResource(floorPlansDir.resolve(floor + ".webp"));
+        Path floorPlanPath = Objects.requireNonNull(floorPlansDir.resolve(floor + ".webp"));
+        Resource fs = new FileSystemResource(floorPlanPath);
         if (!fs.exists()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Floor plan missing");
         }
         return ResponseEntity.ok()
-            .contentType(MediaType.parseMediaType("image/webp"))
-            .body(fs);
+                .contentType(webpType)
+                .body(fs);
     }
 
-    public record Preferences(String transport, String verticalTransition) {}
+    public record Preferences(String transport, String verticalTransition) {
+    }
 
-    public record RouteRequest(String startPointId, String destinationPointId, Preferences preferences) {}
+    public record RouteRequest(String startPointId, String destinationPointId, Preferences preferences) {
+    }
 
     @PostMapping("/routes/calculate")
     public Map<String, Object> calculate(@RequestBody RouteRequest request) {
@@ -115,19 +118,17 @@ public class NavigationController {
         }
         Preferences p = request.preferences();
         return service.calculate(
-            request.startPointId(),
-            request.destinationPointId(),
-            p == null ? null : p.verticalTransition(),
-            p == null ? null : p.transport()
-        );
+                request.startPointId(),
+                request.destinationPointId(),
+                p == null ? null : p.verticalTransition(),
+                p == null ? null : p.transport());
     }
 
     @GetMapping("/routes/calculate")
     public Map<String, Object> calculateGet(
-        @RequestParam String start,
-        @RequestParam String end,
-        @RequestParam(defaultValue = "BEST_AVAILABLE") String preference
-    ) {
+            @RequestParam String start,
+            @RequestParam String end,
+            @RequestParam(defaultValue = "BEST_AVAILABLE") String preference) {
         return service.calculate(start, end, preference, "WALKING");
     }
 }

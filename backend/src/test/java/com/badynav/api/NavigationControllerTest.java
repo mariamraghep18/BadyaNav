@@ -3,16 +3,20 @@ package com.badynav.api;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import java.util.Objects;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.lang.NonNull;
 import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest
 @AutoConfigureMockMvc
 class NavigationControllerTest {
+    private static final @NonNull MediaType JSON = Objects.requireNonNull(MediaType.APPLICATION_JSON);
+
     @Autowired
     MockMvc mvc;
 
@@ -50,7 +54,7 @@ class NavigationControllerTest {
     void routeCalculatesAndPreservesUnverifiedAccessibility() throws Exception {
         mvc.perform(
                 post("/api/v1/routes/calculate")
-                        .contentType(MediaType.APPLICATION_JSON)
+                        .contentType(JSON)
                         .content(
                                 """
                                         {"startPointId":"CDS-F0-LOBBY","destinationPointId":"CS127","preferences":{"transport":"WALKING","verticalTransition":"BEST_AVAILABLE"}}
@@ -65,7 +69,7 @@ class NavigationControllerTest {
     @Test
     void invalidOrigin() throws Exception {
         mvc.perform(post("/api/v1/routes/calculate")
-                        .contentType(MediaType.APPLICATION_JSON)
+                        .contentType(JSON)
                         .content(
                                 """
                                         {"startPointId":"invalid","destinationPointId":"CS127","preferences":{"transport":"WALKING","verticalTransition":"BEST_AVAILABLE"}}

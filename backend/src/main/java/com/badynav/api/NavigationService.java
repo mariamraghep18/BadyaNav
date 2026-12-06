@@ -270,7 +270,9 @@ public class NavigationService {
         String graphStatus
     ) {
         List<Map<String, Object>> steps = new ArrayList<>();
-        List<String> ids = route.getPoints().stream().map(MapPoint::getId).toList();
+        List<String> ids = route.getPoints().stream()
+            .map(pt -> Objects.requireNonNull(pt).getId())
+            .toList();
         List<String> directions = new InstructionGenerator().generate(route);
         boolean allVerifiedAccessible = !route.getSegments().isEmpty();
 

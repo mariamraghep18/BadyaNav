@@ -54,7 +54,8 @@ public class AdminManagementService {
         String actorEmail,
         String actorRole
     ) {
-        CampusBuildingEntity b = buildingRepo.findById(id)
+        String safeId = Objects.requireNonNull(id, "Building id is required");
+        CampusBuildingEntity b = buildingRepo.findById(safeId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Building not found"));
         if (operationalStatus != null) b.setOperationalStatus(operationalStatus);
         if (active != null) b.setActive(active);
@@ -81,7 +82,8 @@ public class AdminManagementService {
         String actorEmail,
         String actorRole
     ) {
-        CampusFloorEntity f = floorRepo.findById(floorId)
+        String safeFloorId = Objects.requireNonNull(floorId, "Floor id is required");
+        CampusFloorEntity f = floorRepo.findById(safeFloorId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Floor not found"));
         if (floorPlanStatus != null) f.setFloorPlanStatus(floorPlanStatus);
         if (floorPlanImageUrl != null) f.setFloorPlanImageUrl(floorPlanImageUrl);
@@ -107,17 +109,20 @@ public class AdminManagementService {
         String actorEmail,
         String actorRole
     ) {
-        buildingRepo.findById(buildingId)
-            .orElseThrow(() -> new IllegalArgumentException("Unknown buildingId: " + buildingId));
-        CampusFloorEntity floor = floorRepo.findById(floorId)
-            .filter(fl -> fl.getBuildingId().equals(buildingId))
-            .orElseThrow(() -> new IllegalArgumentException("Invalid floorId for building: " + floorId));
+        String safeBuildingId = Objects.requireNonNull(buildingId, "Building id is required");
+        String safeFloorId = Objects.requireNonNull(floorId, "Floor id is required");
+        buildingRepo.findById(safeBuildingId)
+            .orElseThrow(() -> new IllegalArgumentException("Unknown buildingId: " + safeBuildingId));
+        CampusFloorEntity floor = floorRepo.findById(safeFloorId)
+            .filter(fl -> fl.getBuildingId().equals(safeBuildingId))
+            .orElseThrow(() -> new IllegalArgumentException("Invalid floorId for building: " + safeFloorId));
 
         List<String> validDoors = entrancePointIds == null ? List.of() : entrancePointIds.stream().filter(Objects::nonNull).toList();
         for (String doorId : validDoors) {
-            pointRepo.findById(doorId)
-                .filter(pt -> pt.getFloorId().equals(floorId))
-                .orElseThrow(() -> new IllegalArgumentException("Invalid or cross-floor entrance node: " + doorId));
+            String safeDoorId = Objects.requireNonNull(doorId);
+            pointRepo.findById(safeDoorId)
+                .filter(pt -> pt.getFloorId().equals(safeFloorId))
+                .orElseThrow(() -> new IllegalArgumentException("Invalid or cross-floor entrance node: " + safeDoorId));
         }
 
         String poiId = (id == null || id.isBlank()) ? "poi-" + UUID.randomUUID().toString().substring(0, 10) : id.trim();
@@ -145,8 +150,11 @@ public class AdminManagementService {
 
     @Transactional
     public void deletePoi(String poiId, String actorEmail, String actorRole) {
-        PoiEntity existing = poiRepo.findById(poiId)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "POI not found"));
+        String safePoiId = Objects.requireNonNull(poiId, "POI id is required");
+        PoiEntity existing = Objects.requireNonNull(
+            poiRepo.findById(safePoiId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "POI not found"))
+        );
         poiRepo.delete(existing);
         audit("POI_DELETED", "pois", actorEmail, actorRole,
             "Deleted POI " + poiId,
@@ -160,7 +168,7 @@ public class AdminManagementService {
         List<Map<String, Object>> pois
     ) {
         List<String> errors = new ArrayList<>();
-        if (buildingId == null || !buildingRepo.existsById(buildingId)) {
+        if (buildingId == null || !buildingRepo.existsById(Objects.requireNonNull(buildingId))) {
             errors.add("Unknown target buildingId: " + buildingId);
         }
         Set<String> nodeIds = new HashSet<>();
@@ -173,8 +181,8 @@ public class AdminManagementService {
         }
         if (segments != null) {
             for (Map<String, Object> s : segments) {
-                String from = String.valueOf(s.getOrDefault("fromPointId", ""));
-                String to = String.valueOf(s.getOrDefault("toPointId", ""));
+                String from = Objects.requireNonNull(String.valueOf(s.getOrDefault("fromPointId", "")));
+                String to = Objects.requireNonNull(String.valueOf(s.getOrDefault("toPointId", "")));
                 Object distObj = s.get("distanceMeters");
                 double dist = distObj instanceof Number num ? num.doubleValue() : -1;
                 if (!nodeIds.contains(from) && !pointRepo.existsById(from)) errors.add("Unknown fromPointId: " + from);
@@ -223,7 +231,8 @@ public class AdminManagementService {
         release.setApprovedAt(Instant.now());
         releaseRepo.save(release);
 
-        buildingRepo.findById(buildingId).ifPresent(b -> {
+        String safeBuildingId = Objects.requireNonNull(buildingId, "Building id is required");
+        buildingRepo.findById(safeBuildingId).ifPresent(b -> {
             b.setNavigationStatus(publish ? "verified_graph" : "provisional_graph");
             b.setUpdatedAt(Instant.now());
             buildingRepo.save(b);
@@ -244,7 +253,8 @@ public class AdminManagementService {
         if (!Set.of("USER", "ADMIN").contains(role)) {
             throw new IllegalArgumentException("Role must be USER or ADMIN");
         }
-        AppUserEntity target = userRepo.findById(userId)
+        String safeUserId = Objects.requireNonNull(userId, "User id is required");
+        AppUserEntity target = userRepo.findById(safeUserId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
         if ("SUPER_ADMIN".equals(target.getRole())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Cannot downgrade bootstrap SUPER_ADMIN via API");
@@ -260,7 +270,8 @@ public class AdminManagementService {
 
     @Transactional
     public AppUserEntity updateUserStatus(String userId, Boolean active, Boolean affiliationVerified, String actorEmail, String actorRole) {
-        AppUserEntity target = userRepo.findById(userId)
+        String safeUserId = Objects.requireNonNull(userId, "User id is required");
+        AppUserEntity target = userRepo.findById(safeUserId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
         if (active != null && !"SUPER_ADMIN".equals(target.getRole())) {
             target.setActive(active);
